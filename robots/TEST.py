@@ -6,4 +6,5 @@ class robot_insane_algorithm:
         self.head = 0
 
         self.d=1
+        self.f = 1
         

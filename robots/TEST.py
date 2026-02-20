@@ -4,3 +4,6 @@ import networkx as nx
 class robot_insane_algorithm:
     def __init__(self):
         self.head = 0
+
+        self.d=1
+        

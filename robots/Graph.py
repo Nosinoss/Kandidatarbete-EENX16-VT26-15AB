@@ -146,6 +146,6 @@ def plot_path(g):
 if __name__ == "__main__":
     g = Graph()
     create_graph(g)
-    path = g.aStar(random.randint(0, 500), random.randint(0, 500))
+    path = g.aStar(0, random.randint(0, 500))
     plot_path(g)
     g.plot_graph()

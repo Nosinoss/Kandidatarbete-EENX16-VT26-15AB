@@ -147,8 +147,5 @@ if __name__ == "__main__":
     g = Graph()
     create_graph(g)
     path = g.aStar(0, 10*50-31)
-
     plot_path(g)
-
-
     g.plot_graph()

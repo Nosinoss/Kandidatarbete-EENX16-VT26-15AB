@@ -143,6 +143,19 @@ def plot_path(g):
             y.append(ys)
             plt.scatter(x, y, color='red', s=50, zorder=3)
 
+def colition(self, path):
+    return None
+    #Kolla om kolition riskeras med annan AGV
+    # For alla AGV
+        #If AGV[i] har updrag och inte nubvarande agv.
+            #Se om path och AGV[i] riskerar at kolodera, om ja och inte kört mer än 10 gånger(risk att fastna i oändlig lop i små system).
+                #Blokera dolda/edge temporärt (öka edge vikt till inf) och kör algoritm igen. Ändra den AGV med lägst prioritet. 
+
+            #om Nej return path
+            #ta bort tillagda vikter. (ursprungsvikt)
+    
+
+
 if __name__ == "__main__":
     g = Graph()
     create_graph(g)

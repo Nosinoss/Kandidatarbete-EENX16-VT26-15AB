@@ -1,8 +1,22 @@
+## Initial Setup
+
+Navigate to the ROS2 workspace source directory:
+
+``` bash
+cd ros2/ws/src
+```
+
+Clone the required dependencies:
+
+```
+git clone https://github.com/IMRCLab/crazyswarm2.git --recursive --depth 1
+git clone https://github.com/IMRCLab/motion_capture_tracking.git --recursive --depth 1
+```
+
 # Crazyflie Real Drone Test Setup Guide
 
-## TEST WITH REAL DRONES CHECKLIST
-
 ### 1. Verify Crazyradio USB Dongle
+
 Insert the USB Crazyradio dongle before starting the Docker container.
 
 Check that it is detected on the Jetson Thor:
@@ -154,6 +168,7 @@ http://127.0.0.1:8080
 ```
 
 You should see:
+
 - The **visualization tool**
 - The **command log**
 - All simulated drones

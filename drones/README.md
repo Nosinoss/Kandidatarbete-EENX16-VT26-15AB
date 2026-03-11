@@ -1,5 +1,11 @@
 ## Initial Setup
 
+Clone this repo to any places of your choosing:
+
+```
+git clone https://git.chalmers.se/ninuss/kandidatarbete-eenx16.git
+```
+
 Navigate to the ROS2 workspace source directory:
 
 ``` bash

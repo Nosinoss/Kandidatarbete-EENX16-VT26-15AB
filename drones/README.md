@@ -30,7 +30,7 @@ lsusb
 ### 2. Build and Start the Docker Container
 
 ```bash
-docker-compose up crazy_search -d --build
+docker-compose up -d --build
 ```
 
 ---
@@ -112,7 +112,7 @@ The simulator setup is mostly the same as the real drone setup. The main differe
 ### 1. Build and Start the Docker Container
 
 ```bash
-docker-compose up crazy_search -d --build
+docker-compose up -d --build
 ```
 
 ---

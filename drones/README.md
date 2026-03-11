@@ -1,0 +1,183 @@
+# Crazyflie Real Drone Test Setup Guide
+
+## TEST WITH REAL DRONES CHECKLIST
+
+### 1. Verify Crazyradio USB Dongle
+Insert the USB Crazyradio dongle before starting the Docker container.
+
+Check that it is detected on the Jetson Thor:
+
+```bash
+lsusb
+```
+
+---
+
+### 2. Build and Start the Docker Container
+
+```bash
+docker-compose up CONTAINER_NAME -d --build
+```
+
+---
+
+### 3. Open a Terminal Inside the Container
+
+```bash
+docker exec -it CONTAINER_NAME bash
+```
+
+---
+
+### 4. Build the Workspace (First Time Only)
+
+Run once to build all packages:
+
+```bash
+. /ws/crazysearch.sh
+```
+
+After the initial build, individual packages can be rebuilt with (inside the docker bash terminal run this):
+
+```bash
+colcon build --packages-select PACKAGE_NAME --symlink-install
+```
+
+---
+
+### 5. Source the Workspace
+
+```bash
+source /ws/install/setup.bash
+```
+
+---
+
+### 6. Start the Crazyflie Backend
+
+Launch the Crazyflie server (this should list all connected Crazyflies):
+
+```bash
+ros2 launch crazyflie launch.py backend:=cflib
+```
+
+If everything is working correctly, the terminal should output all detected Crazyflies.
+
+---
+
+### 7. Run a Test Script (New Terminal Required)
+
+Open another terminal and enter the container again:
+
+```bash
+docker exec -it CONTAINER_NAME bash
+```
+
+Source the workspace:
+
+```bash
+source /ws/install/setup.bash
+```
+
+Run the example test script:
+
+```bash
+ros2 run crazyflies_example hello_world
+```
+
+This script works with one drone by default, but can easily be modified to support multiple drones.
+
+# Crazyflie Simulator Setup Guide
+
+## TEST WITH SIMULATOR CHECKLIST
+
+The simulator setup is mostly the same as the real drone setup. The main difference is that the Crazyflie backend runs in **simulation mode**.
+
+---
+
+### 1. Build and Start the Docker Container
+
+```bash
+docker-compose up CONTAINER_NAME -d --build
+```
+
+---
+
+### 2. Enter the Docker Container
+
+```bash
+docker exec -it CONTAINER_NAME bash
+```
+
+---
+
+### 3. Build the Workspace (First Time Only)
+
+Run once to build all packages:
+
+```bash
+. /ws/crazysearch.sh
+```
+
+After the initial build, individual packages can be rebuilt with:
+
+```bash
+colcon build --packages-select PACKAGE_NAME --symlink-install
+```
+
+---
+
+### 4. Source the Workspace
+
+```bash
+source /ws/install/setup.bash
+```
+
+---
+
+### 5. Start the Simulator Backend
+
+Instead of running the Crazyflie server with `backend:=cflib`, run it with `backend:=sim`.
+
+```bash
+ros2 launch crazyflie launch.py backend:=sim
+```
+
+---
+
+### 6. Open the Simulator Visualization
+
+Open a browser and go to:
+
+```
+http://127.0.0.1:8080
+```
+
+You should see:
+- The **visualization tool**
+- The **command log**
+- All simulated drones
+
+---
+
+### 7. Run Test Scripts (New Terminal Required)
+
+Open another terminal and enter the container again:
+
+```bash
+docker exec -it CONTAINER_NAME bash
+```
+
+Source the workspace:
+
+```bash
+source /ws/install/setup.bash
+```
+
+Run a test script:
+
+```bash
+ros2 run crazyflies_examples hello_world
+```
+
+This will run the example script using the **simulated drones**.

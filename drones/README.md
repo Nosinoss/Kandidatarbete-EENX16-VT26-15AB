@@ -30,7 +30,7 @@ lsusb
 ### 2. Build and Start the Docker Container
 
 ```bash
-docker-compose up CONTAINER_NAME -d --build
+docker-compose up crazy_search -d --build
 ```
 
 ---
@@ -38,7 +38,7 @@ docker-compose up CONTAINER_NAME -d --build
 ### 3. Open a Terminal Inside the Container
 
 ```bash
-docker exec -it CONTAINER_NAME bash
+docker exec -it crazy_search bash
 ```
 
 ---
@@ -48,7 +48,7 @@ docker exec -it CONTAINER_NAME bash
 Run once to build all packages:
 
 ```bash
-. /ws/crazysearch.sh
+. /ws/crazysearch_build.sh
 ```
 
 After the initial build, individual packages can be rebuilt with (inside the docker bash terminal run this):
@@ -84,7 +84,7 @@ If everything is working correctly, the terminal should output all detected Craz
 Open another terminal and enter the container again:
 
 ```bash
-docker exec -it CONTAINER_NAME bash
+docker exec -it crazy_search bash
 ```
 
 Source the workspace:
@@ -112,7 +112,7 @@ The simulator setup is mostly the same as the real drone setup. The main differe
 ### 1. Build and Start the Docker Container
 
 ```bash
-docker-compose up CONTAINER_NAME -d --build
+docker-compose up crazy_search -d --build
 ```
 
 ---
@@ -120,7 +120,7 @@ docker-compose up CONTAINER_NAME -d --build
 ### 2. Enter the Docker Container
 
 ```bash
-docker exec -it CONTAINER_NAME bash
+docker exec -it crazy_search bash
 ```
 
 ---
@@ -180,7 +180,7 @@ You should see:
 Open another terminal and enter the container again:
 
 ```bash
-docker exec -it CONTAINER_NAME bash
+docker exec -it crazy_search bash
 ```
 
 Source the workspace:

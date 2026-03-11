@@ -5,7 +5,7 @@ services:
   ros:
     build: .
     image: cs2-jazzy-base:dev
-    container_name: cs2
+    container_name: crazy_search
     #network_mode: "host"
     privileged: true
     ports:

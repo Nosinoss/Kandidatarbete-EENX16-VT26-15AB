@@ -19,6 +19,24 @@ git clone https://github.com/IMRCLab/crazyswarm2.git --recursive --depth 1
 git clone https://github.com/IMRCLab/motion_capture_tracking.git --recursive --depth 1
 ```
 
+Navigate to dir where the Dockerfile is, start and build the docker container (Docker desktop or deamon must be running):
+
+```
+docker-compose -d --build
+```
+
+Start a bash termnial inside the container:
+
+```
+docker exec -it crazy_search bash
+```
+
+Now build the packages and ros dependencies with:
+
+``` bash
+. /ws/crazy_search_build.sh
+```
+
 # Crazyflie Real Drone Test Setup Guide
 
 ### 1. Verify Crazyradio USB Dongle
@@ -49,15 +67,9 @@ docker exec -it crazy_search bash
 
 ---
 
-### 4. Build the Workspace (First Time Only)
+### 4. Rebuild individual packages as needed
 
-Run once to build all packages:
-
-```bash
-. /ws/crazy_search_build.sh
-```
-
-After the initial build, individual packages can be rebuilt with (inside the docker bash terminal run this):
+To build a single package:
 
 ```bash
 colcon build --packages-select PACKAGE_NAME --symlink-install
@@ -131,15 +143,7 @@ docker exec -it crazy_search bash
 
 ---
 
-### 3. Build the Workspace (First Time Only)
-
-Run once to build all packages:
-
-```bash
-. /ws/crazy_search_build.sh
-```
-
-After the initial build, individual packages can be rebuilt with:
+### 3. Rebuild individual packages as needed
 
 ```bash
 colcon build --packages-select PACKAGE_NAME --symlink-install

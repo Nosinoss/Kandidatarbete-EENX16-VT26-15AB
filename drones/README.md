@@ -48,7 +48,7 @@ docker exec -it crazy_search bash
 Run once to build all packages:
 
 ```bash
-. /ws/crazysearch_build.sh
+. /ws/crazy_search_build.sh
 ```
 
 After the initial build, individual packages can be rebuilt with (inside the docker bash terminal run this):
@@ -130,7 +130,7 @@ docker exec -it crazy_search bash
 Run once to build all packages:
 
 ```bash
-. /ws/crazysearch.sh
+. /ws/crazy_search_build.sh
 ```
 
 After the initial build, individual packages can be rebuilt with:

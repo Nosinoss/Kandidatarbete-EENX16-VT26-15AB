@@ -3,7 +3,7 @@
 Navigate to the ROS2 workspace source directory:
 
 ``` bash
-cd ros2/ws/src
+cd ros2_ws/src/
 ```
 
 Clone the required dependencies:

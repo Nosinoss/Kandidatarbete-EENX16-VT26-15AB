@@ -22,7 +22,7 @@ git clone https://github.com/IMRCLab/motion_capture_tracking.git --recursive --d
 Navigate to dir where the Dockerfile is, start and build the docker container (Docker desktop or deamon must be running):
 
 ```
-docker-compose -d --build
+docker-compose up -d --build
 ```
 
 Start a bash termnial inside the container:

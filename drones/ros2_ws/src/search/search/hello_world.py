@@ -11,10 +11,13 @@ def main():
     swarm = Crazyswarm()
     timeHelper = swarm.timeHelper
 
-    swarm = [swarm.allcfs.crazyflies[i] for i in range(len(swarm.allcfs.crazyflies))]
+    swarm = [drone for drone in swarm.allcfs.crazyflies]
+    print(f"Number of drones according to config is {len(swarm)}")
     for drone in swarm:
         drone.takeoff(targetHeight=1.0, duration=TAKEOFF_DURATION)
+
     timeHelper.sleep(duration=HOVER_DURATION)
+
     for drone in swarm:
         drone.land(targetHeight=0.04, duration=TAKEOFF_DURATION)
 

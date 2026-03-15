@@ -22,7 +22,7 @@ git clone https://github.com/IMRCLab/motion_capture_tracking.git --recursive --d
 Navigate to dir where the Dockerfile is, start and build the docker container (Docker desktop or deamon must be running):
 
 ```
-docker-compose -d --build
+docker-compose up -d --build
 ```
 
 Start a bash termnial inside the container:
@@ -114,7 +114,7 @@ source /ws/install/setup.bash
 Run the example test script:
 
 ```bash
-ros2 run crazyflies_example hello_world
+ros2 run crazyflie_example hello_world
 ```
 
 This script works with one drone by default, but can easily be modified to support multiple drones.
@@ -202,7 +202,7 @@ source /ws/install/setup.bash
 Run a test script:
 
 ```bash
-ros2 run crazyflies_examples hello_world
+ros2 run crazyflie_examples hello_world
 ```
 
 This will run the example script using the **simulated drones**.

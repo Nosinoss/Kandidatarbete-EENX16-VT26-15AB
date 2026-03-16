@@ -1,12 +1,14 @@
-from shapely import Polygon, Point
+import matplotlib
+import matplotlib.pyplot as plt
 import numpy as np
 import geopandas as gpd
-import matplotlib.pyplot as plt
 import polysplit as ps
+from shapely import Polygon, Point
 
 
 class Node:
-    """Node class that will store potential data like unvisited, etc etc
+    """
+    Node class that will store potential data like unvisited, etc etc
     x and y should be integers with their accuracy in the milimieters, aka 1 meter would be x=1000 etc etc.
     """
 
@@ -18,33 +20,39 @@ class Node:
 
 
 class Grid:
-    """Grid class that will store the grid of Node, init will make the boundary using shapely
-    default spacing is 8 mm more than the width of the crazyflie 2.1+
+    """
+    Grid class that will store the grid of Node, init will make the boundary using shapely
+    default values of grid_shape and spacing is relevant to our test location eventhallen chalmers, and dimensions of crazyflie 2.1+
+    but should work for arbitrary polygon grid_shape and spacing
     """
 
     def __init__(
         self,
         grid_shape: list[tuple] = [(4000, 0), (4000, 4000), (0, 4000), (0, 0)],
         num_regions: int = 5,
-        num_points_in_regions=50,
+        spacing=100,
     ) -> None:
         self.num_regions = num_regions
-        self.num_points_in_regions = num_points_in_regions
+        self.spacing = spacing
 
         self.polygon = Polygon(grid_shape)
-        self.regions = ps.polysplit_main(
-            self.polygon, num_regions, num_points_in_regions
-        )
+        self.regions = ps.polysplit_main(self.polygon, num_regions)
 
         node_list = []
         for region in self.regions:
             temp = []
-            minx, miny, maxx, maxy = region.bounds
-            spacing = np.sqrt(region.area / num_points_in_regions)
+
+            safe_region = region.buffer(-spacing / 2)
+            if safe_region.is_empty:
+                node_list.append([])
+                continue
+
+            minx, miny, maxx, maxy = safe_region.bounds
+
             for x in np.arange(minx, maxx, spacing):
                 for y in np.arange(miny, maxy, spacing):
                     p = Point(x, y)
-                    if region.contains(p):
+                    if safe_region.contains(p):
                         temp.append(p)
             node_list.append(temp)
 
@@ -71,22 +79,23 @@ class Grid:
 
 def main():
     grid = Grid()
-    poly = grid.get_polygon()
-    # p = [Point(node.x, node.y) for node in grid.nodes]
 
-    # polygon = gpd.GeoDataFrame(geometry=[poly])
-    # points = gpd.GeoDataFrame(geometry=p)
+    fig, ax = plt.subplots()
 
-    # fig, ax = plt.subplots()
-    ps.polysplit_main(
-        poly, k=grid.num_regions, num_points=grid.num_points_in_regions, plot=True
-    )
+    num_regions = grid.num_regions
+    cmap = matplotlib.colormaps.get_cmap("tab20")  # automatically scales colors
 
-    # polygon.boundary.plot(ax=ax, color="black", linewidth=2)
-    # points.plot(ax=ax, color="red", markersize=10)
+    for i in range(num_regions):
+        points = [Point(node.x, node.y) for node in grid.get_quadrant_nodes(i)]
 
-    # print(regions)
-    # plt.show()
+        gdf = gpd.GeoDataFrame(geometry=points)
+
+        gdf.plot(ax=ax, color=cmap(i), markersize=5, label=f"Region {i}")
+
+    ps.plot_polygon_and_regions(grid.get_polygon(), grid.get_regions())
+
+    ax.legend()
+    plt.show()
 
 
 if __name__ == "__main__":

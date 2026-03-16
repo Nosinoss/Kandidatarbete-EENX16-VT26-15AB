@@ -2,7 +2,6 @@ from shapely import Polygon, Point
 import numpy as np
 import geopandas as gpd
 import matplotlib.pyplot as plt
-from shapely.geometry import polygon
 
 
 class Node:
@@ -18,12 +17,14 @@ class Node:
 
 
 class Grid:
-    """ "Grid class that will store the grid of Node, init will make the boundary using shapely"""
+    """Grid class that will store the grid of Node, init will make the boundary using shapely
+    default spacing is 8 mm more than the width of the crazyflie 2.1+
+    """
 
     def __init__(
         self,
-        bounds: list[tuple] = [(1000, 0), (1000, 1000), (0, 1000), (0, 0)],
-        spacing: float = 20,
+        bounds: list[tuple] = [(4000, 0), (4000, 4000), (0, 4000), (0, 0)],
+        spacing: int = 100,
     ) -> None:
         poly = Polygon(bounds)
 
@@ -36,24 +37,23 @@ class Grid:
                 if poly.contains(p):
                     points.append(p)
 
+        self.polygon = poly
         self.nodes = [Node(point.x, point.y) for point in points]
-
-        # For plotting
-        self.polygon = gpd.GeoDataFrame(geometry=[poly])
-        self.points = gpd.GeoDataFrame(geometry=points)
-
-    def show_plot(self) -> None:
-        fig, ax = plt.subplots()
-
-        self.polygon.boundary.plot(ax=ax, color="black", linewidth=2)
-        self.points.plot(ax=ax, color="red", markersize=10)
-
-        plt.show()
 
 
 def main():
     grid = Grid()
-    grid.show_plot()
+    poly = grid.polygon
+    polygon = gpd.GeoDataFrame(geometry=[poly])
+    p = [Point(node.x, node.y) for node in grid.nodes]
+    points = gpd.GeoDataFrame(geometry=p)
+
+    fig, ax = plt.subplots()
+
+    polygon.boundary.plot(ax=ax, color="black", linewidth=2)
+    points.plot(ax=ax, color="red", markersize=10)
+
+    plt.show()
 
 
 if __name__ == "__main__":

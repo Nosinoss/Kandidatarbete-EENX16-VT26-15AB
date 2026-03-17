@@ -4,6 +4,7 @@ import numpy as np
 import geopandas as gpd
 import polysplit as ps
 from shapely import Polygon, Point
+import json
 
 
 class Node:
@@ -28,7 +29,7 @@ class Grid:
 
     def __init__(
         self,
-        grid_shape: list[tuple] = [(4000, 0), (4000, 4000), (0, 4000), (0, 0)],
+        grid_shape: list[tuple] = [(6000, 0), (6000, 4000), (0, 4000), (0, 0)],
         num_regions: int = 5,
         spacing=100,
     ) -> None:
@@ -36,7 +37,7 @@ class Grid:
         self.spacing = spacing
 
         self.polygon = Polygon(grid_shape)
-        self.regions = ps.polysplit_main(self.polygon, num_regions)
+        self.regions = ps.polysplit_main(self.polygon, num_regions, 100)
 
         node_list = []
         for region in self.regions:
@@ -51,7 +52,7 @@ class Grid:
 
             for x in np.arange(minx, maxx, spacing):
                 for y in np.arange(miny, maxy, spacing):
-                    p = Point(x, y)
+                    p = Point(int(x), int(y))
                     if safe_region.contains(p):
                         temp.append(p)
             node_list.append(temp)
@@ -76,9 +77,25 @@ class Grid:
     def get_quadrant_nodes(self, quadrant: int) -> list[Node]:
         return self.nodes[quadrant]
 
+    def export_to_json(self) -> None:
+        grid_dict = {}
+        for quadrant_index, quadrant_points in enumerate(self.nodes):
+            points = {}
+            for point_index, point in enumerate(quadrant_points):
+                points[point_index] = {"x": point.x, "y": point.y}
+            grid_dict[quadrant_index] = points
+        print(grid_dict)
+        with open("points.json", "w") as file:
+            file.write(json.dumps(grid_dict))
+
+
+def construct_grid_from_json() -> None:
+    pass
+
 
 def main():
     grid = Grid()
+    grid.export_to_json()
 
     fig, ax = plt.subplots()
 

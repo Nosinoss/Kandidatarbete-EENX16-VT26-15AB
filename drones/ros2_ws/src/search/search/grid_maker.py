@@ -1,3 +1,4 @@
+from typing import List
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
@@ -37,7 +38,7 @@ class Grid:
         self.spacing = spacing
 
         self.polygon = Polygon(grid_shape)
-        self.regions = ps.polysplit_main(self.polygon, num_regions, 100)
+        self.regions = ps.polysplit_main(self.polygon, num_regions)
 
         node_list = []
         for region in self.regions:
@@ -84,13 +85,18 @@ class Grid:
             for point_index, point in enumerate(quadrant_points):
                 points[point_index] = {"x": point.x, "y": point.y}
             grid_dict[quadrant_index] = points
-        print(grid_dict)
         with open("points.json", "w") as file:
-            file.write(json.dumps(grid_dict))
+            file.write(json.dumps(grid_dict, indent=4))
 
 
-def construct_grid_from_json() -> None:
-    pass
+def construct_grid_from_json(json_file: str = "points.json") -> List[list[Node]]:
+    grid_dict = {}
+    with open(json_file, "r") as file:
+        grid_dict = json.load(file)
+        return [
+            [Node(point["x"], point["y"]) for point in quadrant.values()]
+            for quadrant in grid_dict.values()
+        ]
 
 
 def main():

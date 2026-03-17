@@ -1,4 +1,3 @@
-from typing import List
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
@@ -89,7 +88,7 @@ class Grid:
             file.write(json.dumps(grid_dict, indent=4))
 
 
-def construct_grid_from_json(json_file: str = "grids/points5.json") -> List[list[Node]]:
+def construct_grid_from_json(json_file: str = "grids/points5.json") -> list[list[Node]]:
     grid_dict = {}
     with open(json_file, "r") as file:
         grid_dict = json.load(file)

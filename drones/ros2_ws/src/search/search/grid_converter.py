@@ -29,33 +29,66 @@ class Lawn_mover_grid:
             ]
             for region in grid_dict.values()
         ]
-        node_list_copy = []
 
         for node_list in self.nodes:
             node_list_copy = node_list.copy()
+            node_list_copy.sort(key=lambda x: x.row)
+
+            row = []
             ref_row = 0
 
             while node_list_copy:
-                row = []
                 node_list_copy.sort(key=lambda x: x.row)
 
-                for node in node_list:
-                    if node.row == ref_row:
-                        if node_list_copy:
-                            row.append(node_list_copy.pop(0))
+                if node_list_copy[0].row == ref_row:
+                    row.append(node_list_copy.pop(0))
+                    [print(node) for node in row]
+
+                else:
+                    print("Appending row")
+                    if ref_row % 2 == 0:
+                        for node in row:
+                            self.horizontal.append(node)
                     else:
-                        if ref_row % 2:
-                            self.horizontal.append(row)
-                        else:
-                            ref_row += 1
-                            self.horizontal.append(row[::-1])
+                        row.reverse()
+                        for node in row:
+                            self.horizontal.append(node)
+                    row = []
+                    ref_row += 1
+
+        for node_list in self.nodes:
+            node_list_copy = node_list.copy()
+            node_list_copy.sort(key=lambda x: x.col)
+
+            row = []
+            ref_col = 0
+
+            while node_list_copy:
+                node_list_copy.sort(key=lambda x: x.col)
+
+                if node_list_copy[0].col == ref_col:
+                    row.append(node_list_copy.pop(0))
+                    [print(node) for node in row]
+
+                else:
+                    print("Appending row")
+                    if ref_col % 2 == 0:
+                        for node in row:
+                            self.vertical.append(node)
+                    else:
+                        row.reverse()
+                        for node in row:
+                            self.vertical.append(node)
+                    row = []
+                    ref_col += 1
 
 
 def main():
     g = Lawn_mover_grid()
-    for nodes in g.horizontal:
-        for node in nodes:
-            print(node)
+    for node in g.horizontal:
+        print(node)
+    for node in g.vertical:
+        print(node)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,10 @@
 import json
-from grid_maker import Node
+
+### Conditional imports depending on if it is ran in docker container or from outside to test functionality
+try:
+    from search.node import Node
+except ImportError:
+    from node import Node
 
 
 def construct_grid_dict_from_json(json_file: str) -> dict:
@@ -10,7 +15,9 @@ def construct_grid_dict_from_json(json_file: str) -> dict:
 
 
 class Lawn_mover_grid:
-    def __init__(self, file_path: str = "grids/points5.json") -> None:
+    def __init__(
+        self, file_path: str = "ros2_ws/src/search/search/grids/points5.json"
+    ) -> None:
         self.horizontal = []
         self.vertical = []
 
@@ -84,7 +91,11 @@ class Lawn_mover_grid:
 
 
 def main():
-    g = Lawn_mover_grid()
+    "For testing that the grid maker is correct"
+    try:
+        g = Lawn_mover_grid(file_path="grids/points5.json")
+    except FileNotFoundError:
+        g = Lawn_mover_grid(file_path="/ws/src/search/search/grids/points5.json")
     for node in g.horizontal:
         print(node)
     for node in g.vertical:

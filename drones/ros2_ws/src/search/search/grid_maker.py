@@ -23,6 +23,11 @@ class Node:
 
         self.visited = False
 
+    def __str__(self) -> str:
+        return (
+            f"x: {self.x}, y: {self.y}, z: {self.z}, row: {self.row}, col: {self.col}"
+        )
+
 
 class Grid:
     """
@@ -102,12 +107,6 @@ class Grid:
             node_list.append(temp)
 
         self.nodes = node_list
-
-    def get_num_regions(self) -> int:
-        return self.num_regions
-
-    def get_nodes(self) -> list[list[Node]]:
-        return self.nodes
 
     def get_quadrant_nodes(self, quadrant: int) -> list[Node]:
         return self.nodes[quadrant]

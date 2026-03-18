@@ -1,27 +1,42 @@
 import json
+from grid_maker import Node
 
 
-class Node:
-    """
-    Node class that will store potential data like unvisited, etc etc
-    x and y should be integers with their accuracy in the milimieters, aka 1 meter would be x=1000 etc etc.
-    """
-
-    def __init__(self, x: int, y: int) -> None:
-        self.x = x
-        self.y = y
-
-        self.visited = False
-
-
-def construct_grid_from_json(json_file: str = "grids/points5.json") -> list[list[Node]]:
+def construct_grid_dict_from_json(json_file: str) -> dict:
     grid_dict = {}
     with open(json_file, "r") as file:
         grid_dict = json.load(file)
-        return [
+        return grid_dict
+
+
+class Lawn_mover_grid:
+    def __init__(self, file_path: str = "grids/points5.json") -> None:
+        self.horizontal = []
+        self.vertical = []
+
+        grid_dict = construct_grid_dict_from_json(file_path)
+
+        self.nodes = [
             [
-                Node(point["x"] * 0.001, point["y"] * 0.001)
-                for point in quadrant.values()
+                Node(
+                    x=point["x"],
+                    y=point["y"],
+                    z=point["z"],
+                    row=point["row"],
+                    col=point["col"],
+                )
+                for point in region.values()
             ]
-            for quadrant in grid_dict.values()
+            for region in grid_dict.values()
         ]
+
+
+def main():
+    g = Lawn_mover_grid()
+    for nodes in g.nodes:
+        for node in nodes:
+            print(node)
+
+
+if __name__ == "__main__":
+    main()

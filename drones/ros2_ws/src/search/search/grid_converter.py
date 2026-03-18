@@ -29,11 +29,31 @@ class Lawn_mover_grid:
             ]
             for region in grid_dict.values()
         ]
+        node_list_copy = []
+
+        for node_list in self.nodes:
+            node_list_copy = node_list.copy()
+            ref_row = 0
+
+            while node_list_copy:
+                row = []
+                node_list_copy.sort(key=lambda x: x.row)
+
+                for node in node_list:
+                    if node.row == ref_row:
+                        if node_list_copy:
+                            row.append(node_list_copy.pop(0))
+                    else:
+                        if ref_row % 2:
+                            self.horizontal.append(row)
+                        else:
+                            ref_row += 1
+                            self.horizontal.append(row[::-1])
 
 
 def main():
     g = Lawn_mover_grid()
-    for nodes in g.nodes:
+    for nodes in g.horizontal:
         for node in nodes:
             print(node)
 

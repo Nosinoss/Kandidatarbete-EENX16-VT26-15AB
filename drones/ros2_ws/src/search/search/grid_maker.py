@@ -1,10 +1,10 @@
-import matplotlib
-import matplotlib.pyplot as plt
 import numpy as np
-import geopandas as gpd
 import polysplit as ps
 from shapely import Polygon, Point
 import json
+
+
+import geopandas as gpd
 
 
 class Node:
@@ -13,9 +13,13 @@ class Node:
     x and y should be integers with their accuracy in the milimieters, aka 1 meter would be x=1000 etc etc.
     """
 
-    def __init__(self, x: int, y: int) -> None:
+    def __init__(self, x: float, y: float, z: float, row: int, col: int) -> None:
         self.x = x
         self.y = y
+        self.z = z
+
+        self.row = row
+        self.col = col
 
         self.visited = False
 
@@ -32,20 +36,32 @@ class Grid:
         grid_shape: list[tuple] = [(6000, 0), (6000, 4000), (0, 4000), (0, 0)],
         num_regions: int = 5,
         spacing=100,
+        grid_height: list[float] = [1.0, 1.0, 1.0, 1.0, 1.0],
+        for_plotting=False,
     ) -> None:
+        if len(grid_height) != num_regions:
+            raise ValueError(
+                "Lenght of grid_height must correspond to number of regions"
+            )
+
         self.num_regions = num_regions
         self.spacing = spacing
+        self.for_plotting = for_plotting
 
-        self.polygon = Polygon(grid_shape)
-        self.regions = ps.polysplit_main(self.polygon, num_regions)
+        polygon = Polygon(grid_shape)
+        regions = ps.polysplit_main(polygon, num_regions)
 
-        node_list = []
-        for region in self.regions:
+        if for_plotting:
+            self.polygon = polygon
+            self.regions = regions
+
+        node_point_list = []
+        for region in regions:
             temp = []
 
             safe_region = region.buffer(-spacing / 2)
             if safe_region.is_empty:
-                node_list.append([])
+                node_point_list.append([])
                 continue
 
             minx, miny, maxx, maxy = safe_region.bounds
@@ -55,24 +71,43 @@ class Grid:
                     p = Point(int(x), int(y))
                     if safe_region.contains(p):
                         temp.append(p)
+            node_point_list.append(temp)
+
+        # Assigns all nodes to a row and col number, is seperate for each region, not global
+        node_list = []
+        for region_index, points in enumerate(node_point_list):
+            temp = []
+            node_prev_x = points[0].x
+            node_prev_y = points[0].y
+            row = 0
+            col = 0
+            for point in points:
+                x = point.x
+                y = point.y
+
+                if x > node_prev_x:
+                    col += 1
+                if y > node_prev_y:
+                    row += 1
+                else:
+                    row = 0
+
+                node_prev_x = x
+                node_prev_y = y
+
+                temp.append(
+                    Node(x=x, y=y, z=grid_height[region_index], row=row, col=col)
+                )
+
             node_list.append(temp)
 
-        self.nodes = [
-            [Node(point.x, point.y) for point in list_of_points]
-            for list_of_points in node_list
-        ]
+        self.nodes = node_list
 
     def get_num_regions(self) -> int:
         return self.num_regions
 
-    def get_polygon(self) -> Polygon:
-        return self.polygon
-
-    def get_regions(self) -> list[Polygon]:
-        return self.regions
-
-    def get_quadrant_polygon(self, quadrant: int) -> Polygon:
-        return self.regions[quadrant]
+    def get_nodes(self) -> list[list[Node]]:
+        return self.nodes
 
     def get_quadrant_nodes(self, quadrant: int) -> list[Node]:
         return self.nodes[quadrant]
@@ -82,24 +117,23 @@ class Grid:
         for quadrant_index, quadrant_points in enumerate(self.nodes):
             points = {}
             for point_index, point in enumerate(quadrant_points):
-                points[point_index] = {"x": point.x, "y": point.y}
+                points[point_index] = {
+                    "x": point.x,
+                    "y": point.y,
+                    "z": point.z,
+                    "row": point.row,
+                    "col": point.col,
+                }
             grid_dict[quadrant_index] = points
         with open(f"grids/points{str(len(grid_dict))}.json", "w") as file:
             file.write(json.dumps(grid_dict, indent=4))
 
 
-def construct_grid_from_json(json_file: str = "grids/points5.json") -> list[list[Node]]:
-    grid_dict = {}
-    with open(json_file, "r") as file:
-        grid_dict = json.load(file)
-        return [
-            [Node(point["x"], point["y"]) for point in quadrant.values()]
-            for quadrant in grid_dict.values()
-        ]
-
-
 def main():
-    grid = Grid()
+    import matplotlib
+    import matplotlib.pyplot as plt
+
+    grid = Grid(for_plotting=True)
     grid.export_to_json()
 
     fig, ax = plt.subplots()
@@ -114,7 +148,7 @@ def main():
 
         gdf.plot(ax=ax, color=cmap(i), markersize=5, label=f"Region {i}")
 
-    ps.plot_polygon_and_regions(grid.get_polygon(), grid.get_regions())
+    ps.plot_polygon_and_regions(grid.polygon, grid.regions)
 
     ax.legend()
     plt.show()

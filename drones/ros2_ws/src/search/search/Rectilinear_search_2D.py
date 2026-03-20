@@ -8,42 +8,21 @@ MOVE_DURATION_Y = 1.5
 PAUSE = 0.4
 
 
-def fly_paths_together(drone_paths, z, timeHelper):
-    max_len = max(len(path) for _, path in drone_paths)
-
-    for i in range(max_len):
-        longest_duration = 0.0
-
-        for cf, path in drone_paths:
-            if i < len(path):
-                x, y = path[i]
-
-                if i == 0:
-                    duration = 3.0
-                else:
-                    prev_x, prev_y = path[i - 1]
-                    if x != prev_x:
-                        duration = MOVE_DURATION_X
-                    else:
-                        duration = MOVE_DURATION_Y
-
-                cf.goTo([x, y, z], yaw=0.0, duration=duration)
-                if duration > longest_duration:
-                    longest_duration = duration
-
-        timeHelper.sleep(longest_duration + PAUSE)
+def get_duration(path, i):
+    """Räkna ut hur lång tid rörelsen tar baserat på riktning."""
+    x, y = path[i]
+    px, py = path[i - 1]
+    return MOVE_DURATION_X if x != px else MOVE_DURATION_Y
 
 
 def main():
     swarm = Crazyswarm()
     timeHelper = swarm.timeHelper
-    cfs = swarm.allcfs.crazyflies
+    D1 = swarm.allcfs.crazyflies[1]
+    D2 = swarm.allcfs.crazyflies[0]
 
-    cf231 = cfs[0]
-    D4 = cfs[1]   
-
-    # Ruta 1: nere vänster
-    path_cf231 = [
+    # D1 övervakar ruta 1: y = 0.1 .. 0.9
+    path_1 = [
         (0.1, 0.1), (0.9, 0.1),
         (0.9, 0.3), (0.1, 0.3),
         (0.1, 0.5), (0.9, 0.5),
@@ -51,30 +30,62 @@ def main():
         (0.1, 0.9), (0.9, 0.9),
     ]
 
-    # Ruta ovanför: uppe vänster
-    path_D4 = [
-        (0.1, 1.1), (0.9, 1.1),
-        (0.9, 1.3), (0.1, 1.3),
-        (0.1, 1.5), (0.9, 1.5),
-        (0.9, 1.7), (0.1, 1.7),
-        (0.1, 1.9), (0.9, 1.9),
+    # D2 övervakar ruta 2: y = 1.1 .. 1.9
+    path_2 = [
+        (-0.9, 0.1), (-0.1, 0.1),
+        (-0.1, 0.3), (-0.9, 0.3),
+        (-0.9, 0.5), (-0.1, 0.5),
+        (-0.1, 0.7), (-0.9, 0.7),
+        (-0.9, 0.9), (-0.1, 0.9),
     ]
 
-    # Takeoff båda samtidigt
-    cf231.takeoff(targetHeight=Z, duration=TAKEOFF_DURATION)
-    D4.takeoff(targetHeight=Z, duration=TAKEOFF_DURATION)
-    timeHelper.sleep(TAKEOFF_DURATION + 1.0)
+    # -------------------------------------------------------
+    # TAKEOFF – båda samtidigt, vänta tills båda är uppe
+    # -------------------------------------------------------
+    D1.takeoff(targetHeight=Z, duration=TAKEOFF_DURATION)
+    D2.takeoff(targetHeight=Z, duration=TAKEOFF_DURATION)
+    timeHelper.sleep(TAKEOFF_DURATION + 1.0)  # EN gemensam väntetid
 
-    # Flyg båda samtidigt
-    drone_paths = [
-        (cf231, path_cf231),
-        (D4, path_D4),
-    ]
-    fly_paths_together(drone_paths, Z, timeHelper)
+    # -------------------------------------------------------
+    # Flyg till startpunkt – båda samtidigt
+    # -------------------------------------------------------
+    x0_start, y0_start = path_1[0]
+    x1_start, y1_start = path_2[0]
 
-    # Landa båda samtidigt
-    cf231.land(targetHeight=0.04, duration=LAND_DURATION)
-    D4.land(targetHeight=0.04, duration=LAND_DURATION)
+    D1.goTo([x0_start, y0_start, Z], yaw=0.0, duration=3.0)
+    D2.goTo([x1_start, y1_start, Z], yaw=0.0, duration=3.0)
+    timeHelper.sleep(3.0 + PAUSE)
+
+    # -------------------------------------------------------
+    # Huvudloop – BÅDA drönarna rör sig steg för steg SYNKRONT
+    # -------------------------------------------------------
+    max_steps = max(len(path_1), len(path_2))
+
+    for i in range(1, max_steps):
+        step_duration = 0.0
+
+        # Skicka kommando till D1 om den har fler punkter
+        if i < len(path_1):
+            dur1 = get_duration(path_1, i)
+            x, y = path_1[i]
+            D1.goTo([x, y, Z], yaw=0.0, duration=dur1)
+            step_duration = max(step_duration, dur1)
+
+        # Skicka kommando till D2 om den har fler punkter
+        if i < len(path_2):
+            dur2 = get_duration(path_2, i)
+            x, y = path_2[i]
+            D2.goTo([x, y, Z], yaw=0.0, duration=dur2)
+            step_duration = max(step_duration, dur2)
+
+        # Vänta på det längsta steget innan nästa kommando
+        timeHelper.sleep(step_duration + PAUSE)
+
+    # -------------------------------------------------------
+    # LANDNING – båda samtidigt
+    # -------------------------------------------------------
+    D1.land(targetHeight=0.04, duration=LAND_DURATION)
+    D2.land(targetHeight=0.04, duration=LAND_DURATION)
     timeHelper.sleep(LAND_DURATION + 1.0)
 
 

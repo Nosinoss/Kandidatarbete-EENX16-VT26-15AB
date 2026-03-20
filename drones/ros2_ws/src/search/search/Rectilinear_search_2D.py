@@ -18,9 +18,15 @@ def get_duration(path, i):
 def main():
     swarm = Crazyswarm()
     timeHelper = swarm.timeHelper
+    #==========================
+    #PGA krash i sim använd sedan
+    #==========================
+    #D1 = swarm.allcfs.crazyflies[1]
+    #D2 = swarm.allcfs.crazyflies[0]
+    #===============================
+    #PGA krash i verkligheten
     D1 = swarm.allcfs.crazyflies[1]
     D2 = swarm.allcfs.crazyflies[0]
-
     # D1 övervakar ruta 1: y = 0.1 .. 0.9
     path_1 = [
         (0.1, 0.1), (0.9, 0.1),

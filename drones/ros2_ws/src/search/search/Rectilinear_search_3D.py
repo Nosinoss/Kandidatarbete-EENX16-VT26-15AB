@@ -78,7 +78,7 @@ def main():
     # -------------------------------------------------------
     # Huvudloop – BÅDA drönarna rör sig steg för steg SYNKRONT
     # -------------------------------------------------------
-    max_steps = max(len(path_1), len(path_2))
+    max_steps = max(len(path_1), len(path_2),len(path_3) )
 
     for i in range(1, max_steps):
         step_duration = 0.0

@@ -16,10 +16,15 @@ class Grid:
 
     def __init__(
         self,
-        grid_shape: list[tuple] = [(6000, 0), (6000, 4000), (0, 4000), (0, 0)],
-        num_regions: int = 5,
+        grid_shape: list[tuple] = [
+            (0, 1000),
+            (-2000, 1000),
+            (-2000, -1000),
+            (0, -1000),
+        ],
+        num_regions: int = 3,
         spacing=100,
-        grid_height: list[float] = [1.0, 1.0, 1.0, 1.0, 1.0],
+        grid_height: list[float] = [1.0, 1.0, 1.0],
         for_plotting=False,
     ) -> None:
         if len(grid_height) != num_regions:
@@ -32,7 +37,7 @@ class Grid:
         self.for_plotting = for_plotting
 
         polygon = Polygon(grid_shape)
-        regions = ps.polysplit_main(polygon, num_regions, 1500)
+        regions = ps.polysplit_main(polygon, num_regions, 300)
 
         if for_plotting:
             self.polygon = polygon

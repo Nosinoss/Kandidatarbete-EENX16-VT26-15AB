@@ -15,15 +15,16 @@ def main():
     )
     drones = [
         Drone(
-            drone_id=i, drone=drone, timeHelper=timeHelper, grid=grid, enviroment="sim"
+            drone_id=i, drone=drone, timeHelper=timeHelper, grid=grid, enviroment="real"
         )
         for i, drone in enumerate(crazyflie_objects)
     ]
 
     for drone in drones:
+        timeHelper.sleep(3)
         drone.arm_and_takeoff()
 
-    timeHelper.sleep(10)
+    timeHelper.sleep(5)
 
     while True:
         for drone in drones:

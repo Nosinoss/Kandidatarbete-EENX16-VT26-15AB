@@ -84,21 +84,8 @@ class Lawn_mover_grid:
                     row = []
                     ref_col += 1
 
-    def get_vertical_goto_list(self, drone_id: int) -> list[Node]:
-        return self.vertical[drone_id]
-
-    def get_horizontal_goto_list(self, drone_id: int) -> list[Node]:
-        return self.horizontal[drone_id]
-
-    def reverse_vertical_goto_list(self, drone_id: int) -> None:
-        temp = self.vertical[drone_id]
-        temp.reverse()
-        self.vertical[drone_id] = temp
-
-    def reverse_horizonal_goto_list(self, drone_id: int) -> None:
-        temp = self.horizontal[drone_id]
-        temp.reverse()
-        self.horizontal[drone_id] = temp
+    def get_search_pos_list(self, index: int) -> list[Node]:
+        return self.horizontal[index]
 
 
 def main():

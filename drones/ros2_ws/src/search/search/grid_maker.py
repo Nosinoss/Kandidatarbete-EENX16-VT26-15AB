@@ -32,7 +32,7 @@ class Grid:
         self.for_plotting = for_plotting
 
         polygon = Polygon(grid_shape)
-        regions = ps.polysplit_main(polygon, num_regions)
+        regions = ps.polysplit_main(polygon, num_regions, 1500)
 
         if for_plotting:
             self.polygon = polygon

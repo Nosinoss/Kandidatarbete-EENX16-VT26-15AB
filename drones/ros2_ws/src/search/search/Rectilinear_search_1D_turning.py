@@ -74,11 +74,17 @@
 
 
 # # ====================================================
+# from crazyflie_py import Crazyswarm
+# import sys
+
+# # rätt import för trajectory
+# import crazyflies_py.uav_trajectory as ut
 from crazyflie_py import Crazyswarm
 import sys
 
-# rätt import för trajectory
-import crazyflies_py.uav_trajectory as ut
+# uav_trajectory.py ligger här
+sys.path.append('/ws/uav_trajectories/scripts')
+import uav_trajectory as ut
 
 Z = 0.8
 TAKEOFF_DURATION = 2.0

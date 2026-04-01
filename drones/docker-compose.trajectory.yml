@@ -1,0 +1,24 @@
+services:
+  ros:
+    build:
+      context: .
+      dockerfile: Dockerfile.trajectory
+    image: cs2-jazzy-trajectory:dev
+    container_name: crazy_search_trajectory
+    privileged: true
+    ports:
+      - "8081:8080"          # egen port så den inte krockar med originalet
+      - "22233:22223"
+      - "22232:22222"
+      - "6735:6734/udp"
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=0
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+    volumes:
+      - ./ros2_ws:/ws:rw
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /dev/bus/usb:/dev/bus/usb
+    stdin_open: true
+    tty: true

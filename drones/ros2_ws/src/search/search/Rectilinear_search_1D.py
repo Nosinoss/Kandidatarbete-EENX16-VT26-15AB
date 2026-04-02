@@ -1,4 +1,4 @@
-#from crazyflie_py import Crazyswarm
+from crazyflie_py import Crazyswarm
 
 Z = 0.8
 TAKEOFF_DURATION = 2.0

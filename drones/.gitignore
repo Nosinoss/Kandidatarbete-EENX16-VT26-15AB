@@ -1,4 +1,6 @@
-*points.json
+*points*.json
+pyrightconfig.json
+
 
 # ROS 2 ignore
 **/build/

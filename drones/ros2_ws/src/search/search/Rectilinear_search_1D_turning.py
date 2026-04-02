@@ -17,6 +17,7 @@ def main():
     timeHelper = swarm.timeHelper
     cf = swarm.allcfs.crazyflies[0]
 
+
     # Ladda trajectory
     traj = ut.Trajectory()
     traj.loadcsv("/ws/src/search/search/data/u_turn_traj.csv")

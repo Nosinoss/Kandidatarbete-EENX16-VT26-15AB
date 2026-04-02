@@ -3,11 +3,9 @@
 # # =========================================================
 from crazyflie_py import Crazyswarm
 import sys
-# rätt import för trajectory
-import crazyflies_py.uav_trajectory as ut
-# uav_trajectory.py ligger här
 sys.path.append('/ws/uav_trajectories/scripts')
 import uav_trajectory as ut
+
 
 Z = 0.8
 TAKEOFF_DURATION = 2.0
@@ -39,7 +37,7 @@ def main():
     print("Starting trajectory...")
 
     # Start trajectory
-    cf.startTrajectory(0, timescale=1.0, reverse=False, relative=False)
+    cf.startTrajectory(0, timescale=1.0, reverse=False, relative=True)
 
     timeHelper.sleep(traj.duration + 1.0)
 

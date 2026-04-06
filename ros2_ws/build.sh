@@ -13,4 +13,4 @@ rosdep install --from-paths src --ignore-src -y
 
 echo "Building ros2 workspace"
 rm -rf build/ install/ log/
-colcon build --packages-skip uav_trajectories --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release
+colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release

@@ -1,1 +1,0 @@
-/ws/src/search/launch/multiranger_simple_mapper_launch.py

@@ -1,1 +1,0 @@
-/ws/build/crazyflie_interfaces/rosidl_generator_c/crazyflie_interfaces/srv/detail/takeoff__functions.h

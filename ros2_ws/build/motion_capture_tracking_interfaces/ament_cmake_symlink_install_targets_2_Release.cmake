@@ -1,1 +1,0 @@
-ament_cmake_symlink_install_targets("TARGET_FILES" "/ws/build/motion_capture_tracking_interfaces/rosidl_generator_py/motion_capture_tracking_interfaces/motion_capture_tracking_interfaces_s__rosidl_typesupport_c.so" "TARGETS" "motion_capture_tracking_interfaces_s__rosidl_typesupport_c" "DESTINATION" "lib/python3.12/site-packages/motion_capture_tracking_interfaces")

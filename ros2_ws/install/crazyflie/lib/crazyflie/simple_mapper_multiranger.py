@@ -1,1 +1,0 @@
-/ws/src/crazyswarm2/crazyflie/scripts/simple_mapper_multiranger.py

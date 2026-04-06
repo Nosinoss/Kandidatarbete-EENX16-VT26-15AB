@@ -1,0 +1,3 @@
+source;share/search/environment/ament_prefix_path.sh
+source;share/search/environment/path.sh
+source;share/search/environment/pythonpath.sh

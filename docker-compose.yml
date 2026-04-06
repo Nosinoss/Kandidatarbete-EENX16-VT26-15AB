@@ -1,0 +1,34 @@
+# docker-compose.yml
+#
+# Inspired by Droneracing repo from grunnar Edman et al.
+services:
+  ros:
+    build: .
+    image: cs2-jazzy-base:dev
+    container_name: drones_vs_ducks
+    privileged: true
+    ports:
+      - "8765:8765" # Group ducky udp port
+      - "8080:8080" # NiceGUI - vizulation tool used in simulator
+      - "22223:22223" # QTM Command (TCP)
+      - "22222:22222" # QTM v1.0 (Legacy) - FALLBACK
+      - "6734:6734/udp" # QTM Data (UDP) -
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=0
+      # Cfirmware setup for SIL drone sim
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      # ---------------------------------
+    volumes:
+      - ./ros2_ws:/ws:rw
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # This is for sourcing the usb radio dongle on linux
+      - /dev/bus/usb:/dev/bus/usb
+
+      # devices:
+      # - "dev/bus/usb:/dev/bus/usb"
+      # - /dev/input:/dev/input
+
+    stdin_open: true
+    tty: true

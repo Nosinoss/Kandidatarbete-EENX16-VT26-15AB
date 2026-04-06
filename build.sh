@@ -16,6 +16,10 @@ git clone --recursive --depth 1 "$REPO_1"
 git clone --recursive --depth 1 "$REPO_2"
 git clone --recursive --depth 1 "$REPO_3"
 
+touch "uav_trajectories/COLCON_IGNORE"
+
+cd ../..
+
 echo "Starting Docker build"
 
 docker compose up -d --build

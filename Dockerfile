@@ -67,8 +67,7 @@ RUN make clean && \
 ENV PYTHONPATH="${PYTHONPATH}:/root/crazyflie-firmware/build"
 # -----------------------------------------------------------------
 
-WORKDIR /WS
-RUN git clone --recursive https://github.com/whoenig/uav_trajectories.git
+WORKDIR /ws
 
 # Env configurations
 ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp

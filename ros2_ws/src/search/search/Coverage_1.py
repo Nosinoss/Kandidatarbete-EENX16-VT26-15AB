@@ -10,13 +10,13 @@ sys.path.append('/ws/src/uav_trajectories/scripts')
 import uav_trajectory as ut
 
 
-Z_LOW = 0.5                #Drönaren som kör test_1 vi har haft tidgare 
-Z_HIGH = 1.5                #Drönaren som kör test_3 och ska följa efter den låga drönaren 
-TAKEOFF_DURATION = 1.0
-LAND_DURATION = 1.0
-MOVE_DURATION_X = 1.5
-MOVE_DURATION_Y = 0.5
-PAUSE = 1
+Z_LOW = 0.75                #Drönaren som kör test_1 vi har haft tidgare 
+Z_HIGH = 1.25                #Drönaren som kör test_3 och ska följa efter den låga drönaren 
+TAKEOFF_DURATION = 3.0
+LAND_DURATION = 3.0
+MOVE_DURATION_X = 2.5
+MOVE_DURATION_Y = 1.5
+PAUSE = 2.0
 
 #FOLLOW_THRESHOLD = 0.12
 #FOLLOW_THRESHOLD = 0.15
@@ -67,7 +67,7 @@ def main():
 
     #starta trajectory
     print("Starting trajectory...")
-    cf_high.startTrajectory(0, timescale=1.0, reverse=False, relative=False)
+    cf_high.startTrajectory(0, timescale=1.0, reverse=False, relative=True)
 
     i_low = 1
     follow_mode = False
@@ -126,19 +126,19 @@ def main():
         timeHelper.sleep(dur_low + PAUSE)
         i_low += 1
 
-    timeHelper.sleep(0.8)
+    timeHelper.sleep(2.0)
 
     # low landar på sin plats
     cf_low.land(targetHeight=0.04, duration=LAND_DURATION)
-    timeHelper.sleep(LAND_DURATION + 0.5)
+    timeHelper.sleep(LAND_DURATION + 3.0)
 
     # high flyttar sig först till annan landningsplats
     cf_high.goTo([0.5, 0.5, Z_HIGH], yaw=0.0, duration=2.5)
-    timeHelper.sleep(2.8)
+    timeHelper.sleep(3.0)
 
     # sedan landar high där
     cf_high.land(targetHeight=0.04, duration=LAND_DURATION)
-    timeHelper.sleep(LAND_DURATION + 1.0)
+    timeHelper.sleep(LAND_DURATION + 3.0)
 
 
 if __name__ == "__main__":

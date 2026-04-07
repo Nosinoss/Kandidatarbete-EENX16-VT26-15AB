@@ -10,13 +10,13 @@ sys.path.append('/ws/src/uav_trajectories/scripts')
 import uav_trajectory as ut
 
 
-Z_LOW = 0.5                 #Drönaren som kör test_1 vi har haft tidgare 
-Z_HIGH = 1.0                #Drönaren som kör test_3 och ska följa efter den låga drönaren 
-TAKEOFF_DURATION = 2.0
-LAND_DURATION = 2.0
-MOVE_DURATION_X = 2.5
-MOVE_DURATION_Y = 1.5
-PAUSE = 0.4
+Z_LOW = 0.5                #Drönaren som kör test_1 vi har haft tidgare 
+Z_HIGH = 1.5                #Drönaren som kör test_3 och ska följa efter den låga drönaren 
+TAKEOFF_DURATION = 1.0
+LAND_DURATION = 1.0
+MOVE_DURATION_X = 1.5
+MOVE_DURATION_Y = 0.5
+PAUSE = 1
 
 #FOLLOW_THRESHOLD = 0.12
 #FOLLOW_THRESHOLD = 0.15

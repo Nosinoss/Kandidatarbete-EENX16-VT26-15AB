@@ -10,9 +10,7 @@ def main():
     crazyflie_objects: list[Crazyflie] = swarm.allcfs.crazyflies
     swarm.allcfs.setParam("colAv.enable", 1)
 
-    grid = Lawn_mover_grid(
-        file_path=f"/ws/src/search/search/grids/points{str(len(crazyflie_objects))}.json"
-    )
+    grid = Lawn_mover_grid(file_path=f"/ws/src/search/search/grids/points3.json")
     drones = [
         Drone(
             drone_id=i, drone=drone, timeHelper=timeHelper, grid=grid, enviroment="real"
@@ -21,7 +19,6 @@ def main():
     ]
 
     for drone in drones:
-        timeHelper.sleep(3)
         drone.arm_and_takeoff()
 
     timeHelper.sleep(5)

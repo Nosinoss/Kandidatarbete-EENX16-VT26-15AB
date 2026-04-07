@@ -30,6 +30,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   libgoogle-glog-dev \
   libboost-program-options-dev \
   libboost-filesystem-dev \
+  # Needed to convert gui files if host is windows
+  dos2unix \
   && rm -rf /var/lib/apt/lists/*
 
 

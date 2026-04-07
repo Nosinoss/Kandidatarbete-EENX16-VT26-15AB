@@ -47,7 +47,7 @@ def main():
     ]
     # trajectory för hög drönare
     traj = ut.Trajectory()
-    traj.loadcsv("/ws/src/search/search/data/u_turn_traj.csv")
+    traj.loadcsv("/ws/src/search/search/data/u_turn_traj_relative.csv")
 
     #laddar våra mjuka bana U-sväng
     cf_high.uploadTrajectory(0, 0, traj) 

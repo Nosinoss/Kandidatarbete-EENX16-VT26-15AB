@@ -1,27 +1,54 @@
-"""Takeoff-hover-land for one CF. Useful to validate hardware config."""
-
-from crazyflie_py import Crazyswarm
-
-
-TAKEOFF_DURATION = 2.5
-HOVER_DURATION = 5.0
+import numpy as np
+from crazyflie_py import *
 
 
 def main():
     swarm = Crazyswarm()
     timeHelper = swarm.timeHelper
+    allcfs = swarm.allcfs
+    # SET IN CONFIG
+    allcfs.setParam("colAv.enable", 1)
 
-    swarm = [drone for drone in swarm.allcfs.crazyflies]
-    for drone in swarm:
-        drone.takeoff(targetHeight=1.0, duration=TAKEOFF_DURATION)
+    allcfs.setParam("colAv.ellipsoidX", 0.15)
+    allcfs.setParam("colAv.ellipsoidY", 0.15)
+    allcfs.setParam("colAv.ellipsoidZ", 0.3)
 
-    timeHelper.sleep(duration=HOVER_DURATION)
+    # for the flight part
+    allcfs.takeoff(targetHeight=0.5, duration=3.0)
+    timeHelper.sleep(3.0)
 
-    swarm[0].goTo(goal=(-0.5, 0, 0.75), yaw=0, duration=10)
-    swarm[1].goTo(goal=(0.5, 0, 0.75), yaw=0, duration=10)
+    # go to initial positions
+    for cf in allcfs.crazyflies:
+        pos = np.array(cf.initialPosition) + np.array([0, 0, 0.5])
+        cf.goTo(pos, 0, 3.0)
+    timeHelper.sleep(3.0)
 
-    for drone in swarm:
-        drone.land(targetHeight=0.04, duration=TAKEOFF_DURATION)
+    # swap positions
+    cf1 = allcfs.crazyflies[0]
+    cf2 = allcfs.crazyflies[1]
+
+    pos1 = np.array(cf2.initialPosition) + np.array([0, 0, 0.5])
+    cf1.goTo(pos1, 0, 5.0)
+
+    pos2 = np.array(cf1.initialPosition) + np.array([0, 0, 0.5])
+    cf2.goTo(pos2, 0, 5.0)
+
+    timeHelper.sleep(5.0)
+
+    # swap positions (again)
+    cf1 = allcfs.crazyflies[0]
+    cf2 = allcfs.crazyflies[1]
+
+    pos1 = np.array(cf1.initialPosition) + np.array([0, 0, 0.5])
+    cf1.goTo(pos1, 0, 5.0)
+
+    pos2 = np.array(cf2.initialPosition) + np.array([0, 0, 0.5])
+    cf2.goTo(pos2, 0, 5.0)
+
+    timeHelper.sleep(5.0)
+
+    allcfs.land(targetHeight=0.02, duration=3.0)
+    timeHelper.sleep(3.0)
 
 
 if __name__ == "__main__":

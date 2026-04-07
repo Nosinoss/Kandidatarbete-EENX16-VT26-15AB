@@ -6,7 +6,7 @@
 from crazyflie_py import Crazyswarm
 import sys
 import math
-sys.path.append('/ws/uav_trajectories/scripts')
+sys.path.append('/ws/src/uav_trajectories/scripts')
 import uav_trajectory as ut
 
 

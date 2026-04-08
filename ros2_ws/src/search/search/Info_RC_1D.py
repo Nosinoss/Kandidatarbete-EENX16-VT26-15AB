@@ -96,6 +96,11 @@ class MinimalSubscriber(Node):
 
 
 def main(args=None):
+    # NY - starta drönaren
+    swarm = Crazyswarm()
+    timeHelper = swarm.timeHelper
+    cf = swarm.allcfs.crazyflies[0]
+    
     #rclpy.init(args=args)
     minimal_subscriber = MinimalSubscriber()
 
@@ -103,10 +108,7 @@ def main(args=None):
     thread = threading.Thread(target=rclpy.spin, args=(minimal_subscriber,), daemon=True)
     thread.start()
 
-    # NY - starta drönaren
-    swarm = Crazyswarm()
-    timeHelper = swarm.timeHelper
-    cf = swarm.allcfs.crazyflies[0]
+    
 
     # NY - lyft
     cf.takeoff(targetHeight=1.0, duration=3.0)

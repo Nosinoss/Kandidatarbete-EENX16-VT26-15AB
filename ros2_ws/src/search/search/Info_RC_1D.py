@@ -57,7 +57,7 @@ import rclpy
 from rclpy.node import Node
 import numpy as np
 import threading  # NY  behövs för att köra ROS och drönaren samtidigt
-
+from rclpy.qos import qos_profile_sensor_data 
 from motion_capture_tracking_interfaces.msg import NamedPoseArray
 from crazyflie_py import Crazyswarm  # NY - för att styra drönaren
 
@@ -70,7 +70,7 @@ class MinimalSubscriber(Node):
             NamedPoseArray,
             '/poses',
             self.listener_callback,
-            1)
+            qos_profile_sensor_data)  # NY - bättre QoS för snabb data som positioner
 
     def listener_callback(self, msg):
         for p in msg.poses:

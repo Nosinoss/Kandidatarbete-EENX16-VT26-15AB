@@ -1,6 +1,7 @@
 import os
 import csv
 import math
+import shutil
 
 def test_sine_x(t, params):
 	A = params["width"]/2
@@ -14,7 +15,7 @@ def test_sine_x(t, params):
 
 	return x, y, z, yaw
 
-def generate_csv(filename, traj_fct, params):
+def generate_csv(filename, src, dst, traj_fct, params):
 	total_time = params["total_time"]
 	steps = params["steps"]
 	dt = total_time / steps
@@ -31,7 +32,13 @@ def generate_csv(filename, traj_fct, params):
 
 			writer.writerow([t, *result])
 
+	shutil.move(src, dst)
+
 def main():
+	source = 'test.csv'
+
+	destination = 'data/test.csv'
+	
 	params = {
 		"width": 1.0,
 		"depth": 1.0,
@@ -46,7 +53,7 @@ def main():
 		"delta": math.pi/2
 	}
 
-	generate_csv("test.csv", test_sine_x, params)
+	generate_csv("test.csv", source, destination, test_sine_x, params)
 
 if __name__ == "__main__":
 	main()

@@ -16,6 +16,20 @@ def test_sine_x(t, params):
 
 	return x, y, z, yaw
 
+def lissajous_curve(t, params):
+	A = params["width"]
+	B = params["depth"]
+	a = params["freq_x"]
+	b = params["freq_y"]
+	delta = params["delta"]
+
+	x = A*math.sin(a*t+delta)
+	y = B*math.sin(b*t)
+	z = params["z"]
+	yaw = 0
+
+	return x, y, z, yaw
+
 def generate_csv(filename, src, dst, traj_fct, params):
 	total_time = params["total_time"]
 	segment_duration = params.get("segment_duration", 1.0)
@@ -68,9 +82,9 @@ def generate_csv(filename, src, dst, traj_fct, params):
 	shutil.move(src, dst)
 
 def main():
-	source = 'format_test.csv'
+	source = 'lissajous.csv'
 
-	destination = 'data/format_test.csv'
+	destination = 'data/lissajous.csv'
 	
 	params = {
 		"width": 1.0,
@@ -81,12 +95,12 @@ def main():
 		"steps": 100,
 
 		# Nedanstående främst för trig-algoritmer som Lissajous
-		"freq_x": 2.0,
-		"freq_y": 3.0,
+		"freq_x": 3.0,
+		"freq_y": 5.0,
 		"delta": math.pi/2
 	}
 
-	generate_csv("format_test.csv", source, destination, test_sine_x, params)
+	generate_csv("lissajous.csv", source, destination, lissajous_curve, params)
 
 if __name__ == "__main__":
 	main()

@@ -96,7 +96,7 @@ class MinimalSubscriber(Node):
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    #rclpy.init(args=args)
     minimal_subscriber = MinimalSubscriber()
 
     # NY - kör ROS i bakgrunden så drönarkoden kan köras samtidigt
@@ -125,7 +125,7 @@ def main(args=None):
     cf.land(targetHeight=0.04, duration=3.0)
     timeHelper.sleep(4.0)
 
-    rclpy.shutdown()
+    #rclpy.shutdown()
 
 
 if __name__ == '__main__':

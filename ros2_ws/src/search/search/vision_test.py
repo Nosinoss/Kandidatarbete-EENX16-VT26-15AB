@@ -3,6 +3,7 @@
 
 import rclpy
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 import numpy as np
 
 from motion_capture_tracking_interfaces.msg import NamedPoseArray
@@ -15,7 +16,7 @@ class MinimalSubscriber(Node):
             NamedPoseArray, # double check the msg type of /poses
             '/poses',
             self.listener_callback, #the function to call when a message arrives
-            1) #queue size 1 aka drop old messages to avoid falling behind (might work, might not)
+            qos_profile_sensor_data) #to match reability qos policy
         self.subscription  # prevent unused variable warning
 
     def listener_callback(self, msg):

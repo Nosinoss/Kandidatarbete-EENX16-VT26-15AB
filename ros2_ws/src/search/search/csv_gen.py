@@ -4,7 +4,20 @@ import math
 import shutil
 import numpy as np
 
+def acc_limiter(t, params, max_acc):
+	A = params["width"]
+	B = params["depth"]
+	a = params.get("freq_x", 1.0)
+	b = params.get("freq_y", 1.0)
+
+	amax = max(A*a**2, B*b**2)
+
+	scale = min(1.0, math.sqrt(max_acc/amax))
+
+	return t*scale
+
 def test_sine_x(t, params):
+	t = acc_limiter(t, params, params["max_acc"])
 	A = params["width"]/2
 	center = A						# Lite onödig just här men bra för scaling
 	omega = 2*math.pi/params["total_time"]
@@ -17,6 +30,7 @@ def test_sine_x(t, params):
 	return x, y, z, yaw
 
 def lissajous_curve(t, params):
+	t = acc_limiter(t, params, params["max_acc"])
 	A = params["width"]
 	B = params["depth"]
 	a = params["freq_x"]
@@ -33,7 +47,7 @@ def lissajous_curve(t, params):
 def generate_csv(filename, src, dst, traj_fct, params):
 	total_time = params["total_time"]
 	segment_duration = params.get("segment_duration", 1.0)
-	points_per_segment = params.get("points_per_segment", 20)
+	points_per_segment = params.get("points_per_segment", 50)
 	
 	# Skapa CSV-filen
 	rows = []
@@ -91,8 +105,9 @@ def main():
 		"depth": 1.0,
 		"z": 1.0,
 		"y": 0.0,
-		"total_time": 10.0,
+		"total_time": 90.0,
 		"steps": 100,
+		"max_acc": 0.2,
 
 		# Nedanstående främst för trig-algoritmer som Lissajous
 		"freq_x": 3.0,

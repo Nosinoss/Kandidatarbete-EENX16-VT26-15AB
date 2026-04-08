@@ -2,6 +2,7 @@ import os
 import csv
 import math
 import shutil
+import numpy as np
 
 def test_sine_x(t, params):
 	A = params["width"]/2
@@ -17,27 +18,59 @@ def test_sine_x(t, params):
 
 def generate_csv(filename, src, dst, traj_fct, params):
 	total_time = params["total_time"]
-	steps = params["steps"]
-	dt = total_time / steps
+	segment_duration = params.get("segment_duration", 1.0)
+	points_per_segment = params.get("points_per_segment", 20)
+	
+	# Skapa CSV-filen
+	rows = []
 
+	t0 = 0.0
+	while t0 < total_time:
+		t1 = min(t0+segment_duration, total_time)
+		ts = np.linspace(t0, t1, points_per_segment)
+		x_points, y_points, z_points, yaw_points = [], [], [], []
+
+		for t in ts:
+			x, y, z, yaw = traj_fct(t, params)
+			x_points.append(x)
+			y_points.append(y)
+			z_points.append(z)
+			yaw_points.append(yaw)
+
+		x_coeffs = np.polyfit(np.linspace(0, 1, points_per_segment), x_points, 7)[::-1]
+		y_coeffs = np.polyfit(np.linspace(0, 1, points_per_segment), y_points, 7)[::-1]
+		z_coeffs = np.polyfit(np.linspace(0, 1, points_per_segment), z_points, 7)[::-1]
+		yaw_coeffs = np.polyfit(np.linspace(0, 1, points_per_segment), yaw_points, 7)[::-1]
+
+		row = [t1-t0]
+		row.extend(x_coeffs)
+		row.extend(y_coeffs)
+		row.extend(z_coeffs)
+		row.extend(yaw_coeffs)
+		rows.append(row)
+
+		t0 = t1
+
+	# Hantera skapande och förflyttning av fil
 	with open(filename, "w", newline="") as f:
 		writer = csv.writer(f)
-		writer.writerow(["time", "x", "y", "z", "yaw"])
 
-		for i in range(steps+1):
-			t = i*dt
-			result = traj_fct(t, params)
-			if len(result) != 4:
-				raise ValueError("Den givna funktionen gav ej tillbaka alla nödvändiga parametrar (x, y, z, yaw) här!")
+		header = ["Duration"]
+		for axis in ["x", "y", "z", "yaw"]:
+			for i in range(8):
+				header.append(f"{axis}^{i}")
 
-			writer.writerow([t, *result])
+		writer.writerow(header)
+
+		for row in rows:
+			writer.writerow(row)
 
 	shutil.move(src, dst)
 
 def main():
-	source = 'test.csv'
+	source = 'format_test.csv'
 
-	destination = 'data/test.csv'
+	destination = 'data/format_test.csv'
 	
 	params = {
 		"width": 1.0,
@@ -53,7 +86,7 @@ def main():
 		"delta": math.pi/2
 	}
 
-	generate_csv("test.csv", source, destination, test_sine_x, params)
+	generate_csv("format_test.csv", source, destination, test_sine_x, params)
 
 if __name__ == "__main__":
 	main()

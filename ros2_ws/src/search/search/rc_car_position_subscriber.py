@@ -49,7 +49,16 @@ class MinimalSubscriber(Node):
 
             self.publisher.publish(msg_out)
         else:
-            self.publisher.publish("Rc_car is missing atm :(")
+            msg_out = PointStamped()
+            msg_out.header.stamp = self.get_clock().now().to_msg()
+            msg_out.header.frame_id = "world"
+
+            # Haha funny numbers hatar ros2 nodes
+            msg_out.point.x = 69.69
+            msg_out.point.y = 1337.13137
+            msg_out.point.z = 67.67
+
+            self.publisher.publish(msg_out)
 
     def timer_callback(self):
         msg_out = PointStamped()

@@ -8,7 +8,7 @@ from uav_trajectory import Trajectory
 # Needed for Ros2 multithreaded node executor of almas subscriber node, with my added publishing
 import rclpy
 from threading import Thread
-from search.rc_car_position_subscriber import MinimalSubscriber
+from search.vision_node import getNode
 
 # Standard crazyflie imports
 from crazyflie_py import Crazyswarm, crazyflie
@@ -21,37 +21,43 @@ def main():
     timeHelper = swarm.timeHelper
     drones: list[crazyflie.Crazyflie] = swarm.allcfs.crazyflies
 
-    start_positions = [
-        [-2.0, 0.0, 1.0],
-        [1.0, 1.0, 1.0],
-        [-1.0, -1.0, 1.0],
-        [1.0, -1.0, 1.0],
-    ]
+    rc_info = getNode()
+    executor = rclpy.executors.MultiThreadedExecutor()
+    executor.add_node(rc_info)
+    executor_thread = Thread(name="rc_infoD", target=executor.spin, daemon=True)
+    executor_thread.start()
+
     try:
+        swarm.input.waitUntilButtonPressed()
+
         for drone in drones:
             drone.takeoff(targetHeight=1.0, duration=2.5)
 
         timeHelper.sleep(4.0)
+        timestamp = timeHelper.time()
 
-        while True:
+        while timeHelper.time() < timestamp + 20:
             for i, drone in enumerate(drones):
-                drone.cmdPosition(start_positions[i], yaw=0)
-                start_positions[i][0] += 0.001
+                x, y, z = zip(rc_info.rc_car_pos)
+                drone.cmdPosition([x, y, 1.0], yaw=0)
             timeHelper.sleep(0.1)
-    except:
+
+    except KeyboardInterrupt:
         print(
             "\n--------------------------Landing all drones--------------------------"
         )
-
         for drone in drones:
             print(f"Landing: {drone}")
+            drone.notifySetpointsStop()
             drone.land(targetHeight=0.04, duration=4)
 
         print(
             "\n---------------------All drones should be landing---------------------"
         )
     finally:
-        pass
+        executor.shutdown()
+        executor_thread.join()
+        rc_info.destroy_node()
 
 
 if __name__ == "__main__":

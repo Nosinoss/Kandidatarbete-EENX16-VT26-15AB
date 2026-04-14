@@ -1,0 +1,4 @@
+bool visible
+geometry_msgs/Pose intruder_pose
+string finder_name
+geometry_msgs/Point finder_pose

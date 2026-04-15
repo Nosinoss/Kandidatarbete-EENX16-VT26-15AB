@@ -58,23 +58,14 @@ class VisionNodeIRL(Node):
 
         if len(foundBy) != 0:
             x, y, z = rc_pos.position.x, rc_pos.position.y, rc_pos.position.z
-
             self.rc_car_pos = (x, y, z)
             self.is_visible = True
-
             self.send_message(True, rc_pos, foundBy[0], drone_poses[foundBy[0]])
-            # self.visible = True
-            # self.intruder_pose = rc_pos #need to test in eventhallen if the types of these match
-            # self.finder_name = foundBy[0]
-            # self.finder_pose = drone_poses[self.finder_name] #need to test in eventhallen if the types of these match
+            
         else:
             self.is_visible = False
-
             self.send_message(False, Pose(), "", Point())
-            # self.visible = False
-            # self.intruder_pose = Pose()
-            # self.finder_name = ""
-            # self.finder_pose = Point()
+
 
     def send_message(self, visible, intruder_pose, finder_name, finder_pose):
         msg = IntruderInfo()
@@ -98,6 +89,8 @@ class VisionNodeSIM(Node):
         self.subscription  # prevent unused variable warning
 
         self.publisher_ = self.create_publisher(IntruderInfo, "rc_car_pos_test", 10)
+        self.rc_car_pos = (0.0, 0.0, 0.0)
+        self.is_visible = False
 
     def listener_callback(self, msg):
         r = 0.1
@@ -111,6 +104,7 @@ class VisionNodeSIM(Node):
                 drone_poses[p.child_frame_id] = p.transform.translation
 
         if rc_pos == None:
+            self.is_visible = False
             self.send_message(False, Pose(), "", Point())
             return
         foundBy = []
@@ -124,24 +118,21 @@ class VisionNodeSIM(Node):
                 foundBy.append(d_name)
 
         if len(foundBy) != 0:  # not empty list means at least one drone sees it
-            # self.visible = True #f"hittad av {foundBy[0]}, x: {str(rc_pos.x)}, y: {str(rc_pos.y)}"
+            x, y, z = rc_pos.translation.x, rc_pos.translation.y, rc_pos.translation.z
+            self.rc_car_pos = (x, y, z)
+            self.is_visible = True
             rc_pose = Pose()  # Only giving x,y coords right now
             rc_pose.position.x = rc_pos.translation.x
             rc_pose.position.y = rc_pos.translation.y
-            # self.intruder_pose = rc_pose
-            # self.finder_name = foundBy[0]
             finder_name = foundBy[0]
-            finder_pose = Point()
+            finder_pose = Point() # Only giving x,y coords right now
             finder_pose.x = drone_poses[finder_name].x
             finder_pose.y = drone_poses[finder_name].y
-            # self.finder_pose = finder_pose
             self.send_message(True, rc_pose, finder_name, finder_pose)
         else:  # empty list means the rc car is currently not seen by any drone
+            self.is_visible = False
             self.send_message(False, Pose(), "", Point())
-            # self.visible = False
-            # self.intruder_pose = Pose()
-            # self.finder_name = ""
-            # self.finder_pose = Point()
+
 
     def send_message(self, visible, intruder_pose, finder_name, finder_pose):
         msg = IntruderInfo()

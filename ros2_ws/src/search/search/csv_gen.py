@@ -170,7 +170,7 @@ def main():
 
 		# Nedanstående främst för trig-algoritmer som Lissajous
 		"freq_x": 3.0,
-		"freq_y": 5.0,
+		"freq_y": 1.0,
 		"delta": math.pi/2,
 		"points_per_segment": 20,
   

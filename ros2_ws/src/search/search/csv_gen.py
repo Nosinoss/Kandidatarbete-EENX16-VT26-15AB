@@ -83,7 +83,7 @@ def generate_csv(filename, src, dst, traj_fct, params):
 	with open(filename, "w", newline="") as f:
 		writer = csv.writer(f)
 
-		header = ["Duration"]
+		header = ["duration"]
 		for axis in ["x", "y", "z", "yaw"]:
 			for i in range(8):
 				header.append(f"{axis}^{i}")
@@ -108,6 +108,7 @@ def main():
 		"total_time": 90.0,
 		"steps": 100,
 		"max_acc": 0.2,
+		"points_per_segment": 20,
 
 		# Nedanstående främst för trig-algoritmer som Lissajous
 		"freq_x": 3.0,

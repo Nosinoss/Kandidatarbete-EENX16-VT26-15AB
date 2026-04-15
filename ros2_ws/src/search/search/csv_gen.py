@@ -3,6 +3,7 @@ import csv
 import math
 import shutil
 import numpy as np
+import argparse
 
 def acc_limiter(t, params, max_acc):
 	A = params["width"]
@@ -89,7 +90,7 @@ def lissajous_curve(t, params):
 
 	return x, y, z, yaw
 
-def generate_csv(filename, src, dst, traj_fct, params):
+def generate_csv(filename, traj_fct, params):
     
     
 	total_time = params["total_time"]
@@ -147,14 +148,17 @@ def generate_csv(filename, src, dst, traj_fct, params):
 		for row in rows:
 			writer.writerow(row)
 
-	shutil.move(src, dst)
+	
 
 def main():
-	source = 'lissajous.csv'
-
-	destination = 'data/lissajous.csv'
-	
-	params = {
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--traj", type=str,default="lissajous")
+    parser.add_argument("--out",type=str, default="data/lissajous.csv")
+    
+    args = parser.parse_args()
+    
+    
+    params = {
 		"width": 1.0,
 		"depth": 1.0,
 		"z": 1.0,
@@ -175,8 +179,18 @@ def main():
 		"turns": 2,					# Hur många gånger den passerar en axel
 		"safety": 1.5				# För att inte få för hög acc
 	}
-
-	generate_csv("lissajous.csv", source, destination, spiral_search, params)
+    
+    if args.traj == "spiral":
+        traj_fct = spiral_search
+    elif args.traj == "lissajous":
+        traj_fct = lissajous_curve
+    else:
+        raise ValueError(f"Unknow trajectory type: {args.traj}")
+    
+    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    
+    generate_csv(args.out, traj_fct, params)
+    
 
 if __name__ == "__main__":
 	main()

@@ -3,12 +3,11 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 import numpy as np
 
-from motion_capture_tracking_interfaces.msg import NamedPoseArray  # Needed for IRL
-from tf2_msgs.msg import TFMessage  # Needed for SIM
+from motion_capture_tracking_interfaces.msg import NamedPoseArray  # Needed for position data IRL
+from tf2_msgs.msg import TFMessage  # Needed for position data SIM
 
 from search_msgs.msg import IntruderInfo
 from geometry_msgs.msg import Pose
-from geometry_msgs.msg import Point
 
 
 class VisionNodeIRL(Node):
@@ -24,8 +23,8 @@ class VisionNodeIRL(Node):
         self.subscription  # prevent unused variable warning
 
         self.publisher_ = self.create_publisher(
-            IntruderInfo,  # the msg type to publish, TBD
-            "rc_car_pos_test",  # name of topic to publish to, TBD
+            IntruderInfo,  # the msg type to publish
+            "rc_car_pos",  # name of topic to publish to
             10,
         )
         self.rc_car_pos = (0.0, 0.0, 0.0)
@@ -36,7 +35,6 @@ class VisionNodeIRL(Node):
         r = 0.25  # radius for the vision of the drones, TBD
         rc_pos = None
         drone_poses = {}  # dictionary, names as key, positions as value
-
         for p in msg.poses:
             if p.name == "rc":
                 rc_pos = p.pose
@@ -44,7 +42,7 @@ class VisionNodeIRL(Node):
                 drone_poses[p.name] = p.pose.position
 
         if rc_pos == None:
-            self.send_message(False, Pose(), "", Point())
+            self.send_message(False, Pose())
             self.is_visible = False
             return
         foundBy = []
@@ -62,19 +60,17 @@ class VisionNodeIRL(Node):
             self.rc_car_pos = (x, y, z)
             self.is_visible = True
             self.finder = foundBy[0]
-            self.send_message(True, rc_pos, foundBy[0], drone_poses[foundBy[0]])
+            self.send_message(True, rc_pos)
             
         else:
             self.is_visible = False
-            self.send_message(False, Pose(), "", Point())
+            self.send_message(False, Pose())
 
 
-    def send_message(self, visible, intruder_pose, finder_name, finder_pose):
+    def send_message(self, visible, intruder_pose):
         msg = IntruderInfo()
         msg.visible = visible
         msg.intruder_pose = intruder_pose
-        msg.finder_name = finder_name
-        msg.finder_pose = finder_pose
         self.publisher_.publish(msg)
 
 
@@ -108,7 +104,7 @@ class VisionNodeSIM(Node):
 
         if rc_pos == None:
             self.is_visible = False
-            self.send_message(False, Pose(), "", Point())
+            self.send_message(False, Pose())
             return
         foundBy = []
 
@@ -124,26 +120,20 @@ class VisionNodeSIM(Node):
             x, y, z = rc_pos.translation.x, rc_pos.translation.y, rc_pos.translation.z
             self.rc_car_pos = (x, y, z)
             self.is_visible = True
-            rc_pose = Pose()  # Only giving x,y coords right now
+            self.finder = foundBy[0]
+            rc_pose = Pose()  # Only giving x,y coords in sim right now
             rc_pose.position.x = rc_pos.translation.x
             rc_pose.position.y = rc_pos.translation.y
-            finder_name = foundBy[0]
-            self.finder = finder_name
-            finder_pose = Point() # Only giving x,y coords right now
-            finder_pose.x = drone_poses[finder_name].x
-            finder_pose.y = drone_poses[finder_name].y
-            self.send_message(True, rc_pose, finder_name, finder_pose)
+            self.send_message(True, rc_pose)
         else:  # empty list means the rc car is currently not seen by any drone
             self.is_visible = False
-            self.send_message(False, Pose(), "", Point())
+            self.send_message(False, Pose())
 
 
-    def send_message(self, visible, intruder_pose, finder_name, finder_pose):
+    def send_message(self, visible, intruder_pose):
         msg = IntruderInfo()
         msg.visible = visible
         msg.intruder_pose = intruder_pose
-        msg.finder_name = finder_name
-        msg.finder_pose = finder_pose
         self.publisher_.publish(msg)
 
 

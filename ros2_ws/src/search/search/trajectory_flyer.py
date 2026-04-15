@@ -1,3 +1,4 @@
+import enum
 import sys
 from pathlib import Path
 
@@ -8,12 +9,12 @@ from uav_trajectory import Trajectory
 # Needed for Ros2 multithreaded node executor of almas subscriber node, with my added publishing
 import rclpy
 from threading import Thread
-from search.rc_car_position_subscriber import MinimalSubscriber
+from vision_node import getNode
 
 # Standard crazyflie imports
 from crazyflie_py import Crazyswarm, crazyflie
 
-TIMESCALE = 1.0
+TIMESCALE = 5.0
 
 
 def main():
@@ -24,51 +25,70 @@ def main():
     traj = Trajectory()
     traj.loadcsv(Path(__file__).parent / "data/lissajous.csv")
 
-    rc_info = MinimalSubscriber()
+    # Rc_car info node starting
+    rc_info = getNode()
     executor = rclpy.executors.MultiThreadedExecutor()
     executor.add_node(rc_info)
     executor_thread = Thread(name="rc_infoD", target=executor.spin, daemon=True)
     executor_thread.start()
 
-    start_positions = [
-        [-1.0, 1.0, 1.0],
-        [1.0, 1.0, 1.0],
-        [-1.0, -1.0, 1.0],
-        [1.0, -1.0, 1.0],
-    ]
+    start_pos = []
+    drone_timestamps = [0.0] * len(drones)
+    was_following = [False] * len(drones)
+
+    for drone in drones:
+        x, y, _ = drone.get_position()
+        start_pos.append([x, y, 1.0])
+
     try:
         for drone in drones:
             drone.uploadTrajectory(trajectoryId=0, pieceOffset=0, trajectory=traj)
         swarm.allcfs.get_logger().info(
             f"Trajectory duration: {traj.duration * TIMESCALE}"
         )
-        timeHelper.sleep(5.0)
+        print("Waiting to be unleashed")
+        swarm.input.waitUntilButtonPressed()
+        timeHelper.sleep(2.5)
 
         for drone in drones:
             drone.takeoff(targetHeight=1.0, duration=2.5)
 
-        timeHelper.sleep(4.0)
+        timeHelper.sleep(3.0)
+        # Start initial trajectories
+        for drone_id, drone in enumerate(drones):
+            drone.startTrajectory(
+                trajectoryId=0,
+                timescale=TIMESCALE,
+                reverse=False,
+                relative=True,
+            )
+            drone_timestamps[drone_id] = traj.duration * TIMESCALE + timeHelper.time()
 
-        for drone in drones:
-            drone.goTo(start_positions.pop(0), duration=4.0, yaw=0)
-
-        timeHelper.sleep(30)
-
-        fly_reversed = False
         while True:
-            for drone in drones:
-                drone.startTrajectory(
-                    trajectoryId=0,
-                    timescale=TIMESCALE,
-                    reverse=fly_reversed,
-                    relative=True,
-                )
-            timeHelper.sleep(traj.duration * TIMESCALE + 2.0)
-            fly_reversed = not fly_reversed
-            timeHelper.sleep(5.0)
-            swarm.allcfs.get_logger().info("Drones flying in reverse now")
+            for drone_id, drone in enumerate(drones):
+                if rc_info.is_visible:
+                    drone.cmdPosition(rc_info.rc_car_pos, yaw=0)
+                    drone_timestamps[drone_id] = timeHelper.time()
+                    was_following[drone_id] = True
 
-    except:
+                elif was_following[drone_id]:
+                    drone.notifySetpointsStop()
+                    drone.goTo(goal=start_pos[drone_id], duration=5.0, yaw=0)
+                    was_following[drone_id] = False
+                    drone_timestamps[drone_id] = timeHelper.time() + 5.0
+
+                elif drone_timestamps[drone_id] < timeHelper.time():
+                    drone.startTrajectory(
+                        trajectoryId=0,
+                        timescale=TIMESCALE,
+                        reverse=False,
+                        relative=True,
+                    )
+                    drone_timestamps[drone_id] = (
+                        traj.duration * TIMESCALE + timeHelper.time()
+                    )
+
+    except KeyboardInterrupt:
         print(
             "\n--------------------------Landing all drones--------------------------"
         )

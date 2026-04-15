@@ -29,9 +29,10 @@ class VisionNodeIRL(Node):
         )
         self.rc_car_pos = (0.0, 0.0, 0.0)
         self.is_visible = False
+        self.finder = None
 
     def listener_callback(self, msg):
-        r = 0.1  # radius for the vision of the drones, TBD
+        r = 0.25  # radius for the vision of the drones, TBD
         rc_pos = None
         drone_poses = {}  # dictionary, names as key, positions as value
         for p in msg.poses:
@@ -88,9 +89,10 @@ class VisionNodeSIM(Node):
         self.publisher_ = self.create_publisher(IntruderInfo, "rc_car_pos_test", 10)
         self.rc_car_pos = (0.0, 0.0, 0.0)
         self.is_visible = False
+        self.finder = None
 
     def listener_callback(self, msg):
-        r = 0.1
+        r = 0.25
         rc_pos = None
         drone_poses = {}  # dictionary, names as key, positions as value
 

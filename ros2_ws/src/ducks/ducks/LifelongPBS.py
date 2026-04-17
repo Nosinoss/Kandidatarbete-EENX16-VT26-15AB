@@ -5,11 +5,7 @@ import time
 from collections import deque
 import math
 import heapq
-try:
-    from .core_types import *
-except:
-    from core_types import *
-
+from core_types import *
 
 # ================ ROS =======================
 try:
@@ -23,34 +19,13 @@ try:
     class MyNode(Node):
         def __init__(self):
             super().__init__('my_node')
-            self.publisher = self.create_publisher(String, 'nextpos', 10)
-            self.subscriber = self.create_subscription(
-                String,
-                'mocap',
-                self.mocap_callback,
-                10
-            )
-            self.subscriber_intruder = self.create_subscription(
-                String,
-                'mocap_intruder',
-                self.intruder_callback,
-                10
-            )
-
-            self.mocap_data = None
-            self.intruder_data = None
+            self.publisher = self.create_publisher(String, 'oscar', 10)
 
         def send_one(self, text):
             msg = String()
             msg.data = text
             self.publisher.publish(msg)
-            #self.get_logger().info(f"Skickade: {text}")
-
-        def mocap_callback(self, msg):
-            self.mocap_data = json.loads(msg.data)
-
-        def intruder_callback(self, msg):
-            self.intruder_data = json.loads(msg.data)
+            self.get_logger().info(f"Skickade: {text}")
 
     Reality = True
 except:
@@ -109,6 +84,9 @@ class Graph:
         self.nodes[node_id] = Node(node_id, x, y)
         self.adj[node_id]   = {}
 
+    def get_node(self) -> dict[NodeID, Node]:
+        return self.nodes
+
     def get_node_coord(self, node_id: NodeID) -> Position:
         return self.nodes[node_id].pos()
 
@@ -145,7 +123,7 @@ class Graph:
     def has_edges(self) -> bool:
         return len(self.adj) > 0
 
-    def get_neighbors(self, node_id: int) -> dict[NodeID, dict[NodeID, Weight]]:
+    def get_neighbors(self, node_id: int) -> list[Position]:
         return list(self.adj[node_id].items())
 
     def get_neighbors_id(self, node_id: NodeID) -> list[NodeID]:
@@ -196,12 +174,16 @@ class GraphBuilder:
 
         # Skapar noderna
         self.create_nodes()
+
+        
         for idx in range(y_max_nodes + 1, 2 * y_max_nodes - 1):
             self.graph.nodes[idx].accessible = False
+
         for i in range(1, x_max_nodes//3):
             self.create_lane(3 * i - 1)
             for idx in range((1 + 3 * i) * y_max_nodes + 1, (2 + 3 * i) * y_max_nodes - 1):
                 self.graph.nodes[idx].accessible = False
+
         self.create_outer_loop()
 
         # self.block_random_nodes(count = self.x_max_nodes*self.y_max_nodes//4)
@@ -214,11 +196,11 @@ class GraphBuilder:
     def create_nodes(self) -> None:
         centrering_x = self.x_max_nodes/2 -0.5
         centrering_y = self.y_max_nodes/2 -0.5
+
         for x in range(self.x_max_nodes):
             for y in range(self.y_max_nodes):
                 id = self.y_max_nodes * x + y
-
-                self.graph.add_node(id, (x-centrering_x)*0.5,(y-centrering_y)*0.5) #för centering eller andra snabba ändringar
+                self.graph.add_node(id,x-centrering_x, y-centrering_y)
 
     def create_edges(self) -> None:
         for x in range(self.x_max_nodes):
@@ -270,9 +252,9 @@ class GraphBuilder:
 
         for j in range(1, h-1):
             if j % 2 != 0:
-                self.graph.add_edge(j + x * h, j + (1 + x) * h, bidirectional=True)
+                self.graph.add_edge(j + x * h, j + (1 + x) * h, bidirectional=False)
             else:
-                self.graph.add_edge(j + (1 + x) * h, j + x * h, bidirectional=True)
+                self.graph.add_edge(j + (1 + x) * h, j + x * h, bidirectional=False)
 
     #----------------- Påverkar utseendet av grafen -----------------------
     def remove_random_edges(self, count: int = 10) -> None:
@@ -353,8 +335,8 @@ class GraphPlotter:
                 (x_end - x_start),      # Avstånd x
                 (y_end - y_start),      # Avstånd y
                 length_includes_head=True,
-                head_width=0.15,         # Bredd pil
-                head_length=0.15,        # Längd pil
+                head_width=0.3,         # Bredd pil
+                head_length=0.3,        # Längd pil
                 fc='black',
                 ec='black'
             )
@@ -380,9 +362,7 @@ class PathFinder:
         path.reverse()
         return path
 
-    def aStar(self, start: int, goal: int, blocked = None):
-        if blocked is None:
-            blocked = []
+    def aStar(self, start: int, goal: int):
         open_set = {start}
         came_from = {}
 
@@ -401,16 +381,15 @@ class PathFinder:
             open_set.remove(current)
 
             for neighbor, cost in self.graph.get_neighbors(current):
-                if neighbor not in blocked:
-                    tentative_g = g_score[current] + cost
+                tentative_g = g_score[current] + cost
 
-                    if tentative_g < g_score[neighbor]:
-                        came_from[neighbor] = current
-                        g_score[neighbor] = tentative_g
-                        f_score[neighbor] = tentative_g + self.heuristic(neighbor, goal)
-                        open_set.add(neighbor)
+                if tentative_g < g_score[neighbor]:
+                    came_from[neighbor] = current
+                    g_score[neighbor] = tentative_g
+                    f_score[neighbor] = tentative_g + self.heuristic(neighbor, goal)
+                    open_set.add(neighbor)
         # No path found 
-        return []
+        return None
     
 
 class PathAnimator:
@@ -480,118 +459,16 @@ class PathAnimator:
         return [self.point, self.label]
 
 
-class IntruderAnimator:
-    def __init__(self, ax, start_coord, agv_id, color="green", marker="o", speed = 0.2):
-        self.ax = ax
-        self.current_pos = start_coord
-        self.target_pos = start_coord
-        self.t = 1.0                    # start as "finished"
-        self.speed = speed
-
-        # AGV point
-        self.point, = ax.plot([], [], 
-                              marker=marker, 
-                              color=color, 
-                              markersize = 20, 
-                              zorder = 10
-                              )
-
-
-        # AGV label
-        self.label = ax.text(start_coord[0], start_coord[1],
-                             str(agv_id),
-                             color="blue",
-                             fontsize=10,
-                             weight="bold",
-                             ha="center",
-                             va="center", 
-                             zorder = 11
-                             )
-
-
-    def update_path(self, coords):
-        """
-        coords = [coord] or [coord1, coord2]
-        """
-        if len(coords) == 1:
-            # freeze
-            self.current_pos = coords[0]
-            self.target_pos = coords[0]
-            self.t = 1.0
-            self.point.set_data([coords[0][0]], [coords[0][1]])
-            self.label.set_position((coords[0][0], coords[0][1]))
-        else:
-            # animate one frame
-            self.current_pos = coords[0]
-            self.target_pos = coords[1]
-            self.t = 0.0
-
-    def update(self, frame):
-        # If no movement
-        if self.t >= 1.0 or self.current_pos == self.target_pos:
-            x, y = self.target_pos
-            self.point.set_data([x], [y])
-            self.label.set_position((x, y))
-            return [self.point, self.label]
-
-        self.t += self.speed
-        if self.t > 1.0:
-            self.t = 1.0
-
-        x = self.current_pos[0] + (self.target_pos[0] - self.current_pos[0]) * self.t
-        y = self.current_pos[1] + (self.target_pos[1] - self.current_pos[1]) * self.t
-
-        self.point.set_data([x], [y])
-        self.label.set_position((x, y))
-
-        return [self.point, self.label]
-
-
-class intruder:
-    def __init__(self, start_node_id: int, graph: Graph, history_size: int = 5):
-        self.graph = graph
-
-        self.id = "intruder"
-        self.current_node: NodeID = start_node_id
-       
-        self.past_node: NodeID = None
-
-        self.next_node: NodeID = None   
-
-        self.current_position = self.graph.get_node_coord(start_node_id)
-        self.mission_priority = 0
-
-        self.position_history_intruder = deque([self.current_position], maxlen=history_size)
-
-#tror inte detta används, behövs nog inte häller.
-    def update_node(self, coord: tuple[float, float]): 
-        # Ingen path -> stå kvar
-        if self.next_node == []:
-            return
-
-        # Nästa nod i pathen
-        next_node = self.next_node
-
-        # Hämta koordinaten för nästa nod
-        next_coord = self.graph.get_node_coord(next_node)
-
-        # Om vi är tillräckligt nära nästa nod -> uppdatera current_node
-        if self._distance(coord, next_coord) < 0.1:
-            self.current_node = next_node
-
-    def update_position(self, xy):
-        self.current_position = xy
-        self.position_history.append(xy)   
-
-
 class AGV:
     def __init__(self, agv_id: int, start_node_id: int, graph: Graph, history_size: int = 5):
         self.graph = graph
 
         self.id: AGVID = agv_id
         self.current_node: NodeID = start_node_id
-        self.next_node_id: NodeID = None
-        self.previous_node_id: NodeID = start_node_id
+
+        # ============ Nytt ================
+        self.past_node: NodeID = None
+        # ==================================
 
         self.goal: NodeID = None   
 
@@ -604,7 +481,7 @@ class AGV:
         self.position_history = deque([self.current_position], maxlen=history_size)
         self.status = "IDLE"
 
-    def _distance(self, a, b): 
+    def _distance(self, a, b):
         if a is None or b is None:
             return float("inf")
         if len(a) < 2 or len(b) < 2:
@@ -612,20 +489,15 @@ class AGV:
         return ((a[0] - b[0])**2 + (a[1] - b[1])**2)**0.5
 
     def update_node(self, coord: tuple[float, float]):
-
-        #om vi har kordinater, men ingen path, updatera nedx pos till nuvarande.
-        #if coord is not None and (len(self.path) == 0 or not self.path):
-        #    return coord
-        
         # Ingen path -> stå kvar
         if not self.path or len(self.path) == 0:
-            return 
+            return
 
         # Om path bara innehåller current_node -> ingen rörelse
         if len(self.path) == 1:
             # säkerställ att current_node är path[0]
             self.current_node = self.path[0]
-            return 
+            return
 
         # Nästa nod i pathen
         next_node = self.path[1]
@@ -635,16 +507,7 @@ class AGV:
 
         # Om vi är tillräckligt nära nästa nod -> uppdatera current_node
         if self._distance(coord, next_coord) < 0.1:
-            self.past_node = self.current_node 
-            self.current_node = self.path.pop(1)
-            try:
-                next_node = self.path[1]
-            except:
-                next_node = self.current_node
-            #next_coord = self.graph.get_node_coord(next_node)
-            return self.graph.get_node_coord(next_node) #testade detta
-        #else: #om ny mission
-        #    return self.graph.get_node_coord(self.current_node) #(100,100)
+            self.current_node = next_node
 
 
     def update_position(self, xy):
@@ -661,6 +524,8 @@ class AGV:
         self.path = []
         self.is_busy = False
         self.mission_priority = 0
+
+
 
     def next_node(self):
         if len(self.path) > 1:
@@ -681,7 +546,7 @@ class AGVManager:
         self.agvs[agv_id] = AGV(agv_id, start_node_id, self.graph)
 
     def get_idle_agvs(self) -> list[AGV]:
-        return [agv_obj for agv_obj in self.agvs.values() if not agv_obj.is_busy]
+        return [agv for agv in self.agvs.values() if not agv.is_busy]
     
     def get_closest_agv(self, target:int) -> AGV:
         idle = self.get_idle_agvs()
@@ -691,13 +556,13 @@ class AGVManager:
 
         target_x, target_y = self.graph.get_node_coord(target)
 
-        for agv_obj in idle:
-            agv_x, agv_y = self.graph.get_node_coord(agv_obj.current_node)
+        for agv in idle:
+            agv_x, agv_y = self.graph.get_node_coord(agv.current_node)
 
             distance = abs(agv_x - target_x) + abs(agv_y - target_y)
 
             if distance < closest_distance:
-                closest_agv = agv_obj
+                closest_agv = agv
                 closest_distance = distance
 
         return closest_agv
@@ -710,15 +575,15 @@ class AGVManager:
     
     def spawn_random_agvs(self, total_agv, graph: Graph):
         for agv_id in range(total_agv):
-            occupied = [agv_obj.current_node for agv_obj in self.get_all().values()]
-            candidates = [ID for ID, node in graph.nodes.items()
+            occupied = [agv.current_node for agv in self.get_all().values()]
+            candidates = [ID for ID, node in graph.get_node().items()
                         if node.accessible and ID not in occupied]
             start = sorted(candidates)
             self.add_agv(agv_id, start)
     
 
 class FleetManager:
-    def __init__(self, agv_manager: AGVManager, path_finder: PathFinder, graph: Graph, simulation):
+    def __init__(self, agv_manager: AGVManager, path_finder: PathFinder, graph: Graph, simulation: Simulation):
         self.graph = graph
         self.agv_manager = agv_manager
         self.path_finder = path_finder
@@ -760,8 +625,8 @@ class FleetManager:
         return mission
 
     def complete_mission(self, agv_id):
-        agv_obj = self.agv_manager.get(agv_id)
-        agv_obj.complete_mission()
+        agv = self.agv_manager.get(agv_id)
+        agv.complete_mission()
 
     def assign_initial_missions(self, total_nodes):
         for _ in self.agv_manager.get_all().keys():
@@ -771,207 +636,137 @@ class FleetManager:
 class CollisionManager:
     def __init__(self, graph: Graph, agv_manager: AGVManager, min_distance: float = 1.0):
         self.graph = graph
-        self.path_finder = PathFinder(self.graph)
         self.agv_manager = agv_manager
         self.min_distance = min_distance
 
         # Reservationstabeller
         self.reserved_nodes = {}      # nxt_node_id -> agv_id
         self.reserved_edges = {}      # (curr_node_id, nxt_node_id) -> agv_id
-        self.occupied_nodes: dict[NodeID, AGVID] = {}      # curr_node_id -> agv_id
+        self.occupied_nodes = {}      # curr_node_id -> agv_id
         self.visited_nodes = set()    # node-ID som varit upptagna denna frame
 
-    def _reset_frame_state(self):
-        self.reserved_nodes = {}
-        self.reserved_edges = {}
-        self.occupied_nodes = {}
-        self.visited_nodes = set()
-
-    def _mark_occupied_nodes(self, pursuit, intruder, agvs):
-        if pursuit:
-            node_id = intruder.current_node
-            self.occupied_nodes[node_id] = "intruder"
-            self.visited_nodes.add(node_id)
-
-        for agv_id, agv_obj in agvs.items():
-            node_id = agv_obj.current_node
-            self.occupied_nodes[node_id] = agv_id
-            self.visited_nodes.add(node_id)
-
-    def _compute_blockers(self, agvs):
-        PO_temp = {}
-        PO_agv = {}
-
-        # Identifiera blockeringar
-        for agv_id, agv_obj in agvs.items():
-            if len(agv_obj.path) <= 1:
-                continue
-
-            blocker_node = agv_obj.path[1]
-            blocker_agv = next(
-                (other_id for other_id, other in agvs.items()
-                if other.current_node == blocker_node),
-                None
-            )
-
-            if blocker_agv is None:
-                continue
-
-            # Har någon claimat blockern?
-            claimed_by = next(
-                (other_id for other_id, d in PO_temp.items()
-                if blocker_node in d),
-                None
-            )
-
-            if claimed_by is None or agv_id < claimed_by:
-                PO_temp[agv_id] = {blocker_node: agv_obj.current_node}
-                PO_agv[blocker_agv] = agv_id
-
-                if claimed_by:
-                    del PO_temp[claimed_by]
-
-        return dict(sorted(PO_agv.items()))
-
-    def _rule_node_occupied(self, nxt):
-        return nxt not in self.occupied_nodes
-
-    def _rule_node_reserved(self, nxt):
-        return nxt not in self.reserved_nodes
-
-    def _rule_node_visited(self, nxt):
-        return nxt not in self.visited_nodes
-
-    def _rule_edge_reserved(self, curr, nxt):   # Stop för bidirectional graph
-        return (
-            (nxt, curr) not in self.reserved_edges 
-            or (curr, nxt) not in self.reserved_edges
-        )
-    def _passes_all_rules(self, agv_obj):
-        curr = agv_obj.current_node
-        nxt  = agv_obj.path[1] if len(agv_obj.path) > 1 else curr
-        return (
-            self._rule_node_occupied(nxt) and
-            self._rule_node_reserved(nxt) and
-            self._rule_node_visited(nxt)  and
-            self._rule_edge_reserved(curr, nxt)
-        )
-
-    def _reserve(self, agv_id, agv_obj):
-        curr = agv_obj.current_node
-        nxt = agv_obj.path[1] if len(agv_obj.path) > 1 else curr
-        self.reserved_nodes[nxt] = agv_id
-        self.reserved_edges[(curr, nxt)] = agv_id
-        self.reserved_edges[(nxt, curr)] = agv_id
-        self.visited_nodes.add(nxt)
-        
     # ============================================================
     #   HUVUDLOGIKEN - ENDA STÄLLET SOM STOPPAR AGV:ER
     # ============================================================
-    def resolve(self, pursuit, intruder, agvs: dict[AGVID, AGV]) -> dict[AGVID, bool]:
-        self._reset_frame_state()
+    def resolve(self, agvs: dict[int, AGV]) -> dict[int, bool]:
+        """
+        AGV får INTE gå till:
+            - en nod som någon står på (node-ID)
+            - en nod som någon tidigare stått på denna frame (node-ID)
+            - en nod som någon reserverat (node-ID)
+            - en kant som är reserverad i motsatt riktning
+        """
+
+        # Reset för denna frame
+        self.reserved_nodes = {}      # nxt_node_id -> agv_id
+        self.reserved_edges = {}      # (curr_node_id, nxt_node_id) -> agv_id
+        self.occupied_nodes = {}      # curr_node_id -> agv_id
+        self.visited_nodes = set()    # node-ID som varit upptagna denna frame
+
         allowed = {agv_id: False for agv_id in agvs}
-        
+
+
+        PO_temporary: list[AGVID, dict[NodeID, NodeID]] = {}
+
+        PO_agv: dict[AGVID, AGVID] = {}
         # ---------------------------------------------------------
         # 1. BLOCK: Markera alla nuvarande node-ID som förbjudna
         # ---------------------------------------------------------
-        self._mark_occupied_nodes(pursuit, intruder, agvs)
-        PO_agv = self._compute_blockers(agvs=agvs)
+        for agv_id, agv in agvs.items():
+            curr = agv.current_node
+            self.occupied_nodes[curr] = agv_id
+            self.visited_nodes.add(curr)
 
-        # ---------------------------------------------------------
-        # 2. GO: Bestäm vilka agv som kan åka
-        # ---------------------------------------------------------
-        for agv_id, agv_obj in sorted(agvs.items()):
-            curr = agv_obj.current_node
-            nxt  = agv_obj.path[1] if len(agv_obj.path) > 1 else curr
+            if len(agvs[agv_id].path) > 1:
+                blocker_node_id = agvs[agv_id].path[1]
+                blocker_agv_id = None
+                for other_agv_id, agv_obj in agvs.items():
+                    if agv_obj.current_node == blocker_node_id:
+                        blocker_agv_id = other_agv_id
+                current_node_id = agvs[other_agv_id].current_node
 
-            # A. Edge collision (A mot B och B mot A)
-            edge_conflict = False
-            for other_id, other in agvs.items():
-                if other_id == agv_id:
+                if blocker_agv_id == None:
                     continue
+                # Hitta om någon AGV redan claimat blockern
+                claimed_by = None
+                for other_id, node_dict in PO_temporary.items():
+                    if blocker_node_id in node_dict:
+                        claimed_by = other_id
+                        break
 
-                other_curr = other.current_node
-                other_nxt  = other.path[1] if len(other.path) > 1 else other_curr
+                # Ingen har claimat blockern -> vi claimar den
+                if claimed_by is None:
+                    PO_temporary[agv_id] = {blocker_node_id: current_node_id}
+                    PO_agv[blocker_agv_id] = agv_id
 
-                # A mot B och B mot A
-                if curr == other_nxt and nxt == other_curr:
-                    print(f"AGV{agv_id} och AGV{other_id} möts på kant")
-                    edge_conflict = True
+                # Någon har claimat -> jämför ID
+                else:
+                    if agv_id < claimed_by:
+                        # Vi vinner -> ta bort den andra
+                        del PO_temporary[claimed_by]
+                        PO_temporary[agv_id] = {blocker_node_id: current_node_id}
+                        PO_agv[blocker_agv_id] = agv_id
+        
+        PO_agv = dict(sorted(PO_agv.items()))
 
-                    # Bestäm vilken AGV som ska ge vika
-                    if agv_id > other_id:
-                        non_priority_agv = agv_obj
-                    else:
-                        non_priority_agv = other
-
-                    non_priority_goal = non_priority_agv.path[-1]
-                    non_priority_start = non_priority_agv.current_node
-                    blocked_node = non_priority_agv.path[1]
-
-                    non_priority_agv.path = self.path_finder.aStar(
-                        start=non_priority_start,
-                        goal=non_priority_goal, 
-                        blocked=[blocked_node]
-                    )
-                    break
-
-            if edge_conflict:
-                continue
-
-            # B. Regler (nod/edge/blockering)
-            if not self._passes_all_rules(agv_obj):
-                continue
-
-            # C. Reservera nod och kant
-            allowed[agv_id] = True
-            self._reserve(agv_id, agv_obj)
-
-            # Hantera PO-kedjor
-            allowed = self.child_can_go(
-                allowed=allowed,
-                PO_agv=PO_agv,
-                agv_id=agv_id
-            )
-
-        return self.cycle_check(allowed, agvs)
-
-    
-    def resolve_pos(self, pursuit, intruder, agv_id, agv_obj, agvs: dict[AGVID, AGV]) -> dict[AGVID, bool]:
-        allowed = {}
-        self._reset_frame_state()
-
-        # ---------------------------------------------------------
-        # 1. BLOCK: Markera alla nuvarande node-ID som förbjudna
-        # ---------------------------------------------------------
-        self._mark_occupied_nodes(pursuit, intruder, agvs)
-        PO_agv = self._compute_blockers(agvs=agvs)
 
         # ---------------------------------------------------------
         # 2. Prioritet: lägre ID först
         # ---------------------------------------------------------
-        for other_agv_id, other_agv_obj in sorted(agvs.items()):
-            if other_agv_obj.status == "MOVING":
-                allowed[other_agv_id] = True
-                self._reserve(other_agv_id, other_agv_obj)
-            else:
-                allowed[other_agv_id] = False
+        for agv_id in sorted(agvs.keys()):
+            passed_tests = 0
+            agv = agvs[agv_id]
 
-        # ----------------------------------------------------------
-        # 3. Försök flytta den viktiga AGVn
-        # ----------------------------------------------------------
-        if self._passes_all_rules(agv_obj):
+            curr = agv.current_node
+            nxt = agv.path[1] if len(agv.path) > 1 else curr
+
+            # -----------------------------
+            # REGEL 1: Noden är upptagen
+            # -----------------------------
+            if nxt in self.occupied_nodes:
+                # allowed[agv_id] = False
+                passed_tests += 1
+                continue
+
+            # -----------------------------
+            # REGEL 2: Noden är reserverad
+            # -----------------------------
+            if nxt in self.reserved_nodes:
+                # allowed[agv_id] = False
+                continue
+
+            # -----------------------------
+            # REGEL 3: Noden har besökts tidigare i denna frame
+            # -----------------------------
+            if nxt in self.visited_nodes:
+                # allowed[agv_id] = False
+                passed_tests += 1
+                continue
+
+            # -----------------------------
+            # REGEL 4: Kanten är reserverad i motsatt riktning
+            # -----------------------------
+            if (nxt, curr) in self.reserved_edges:
+                # allowed[agv_id] = False
+                passed_tests += 1
+                continue
+    
+            # -----------------------------
+            # REGEL 5: Reservera nod och kant
+            # -----------------------------
             allowed[agv_id] = True
-            agv_obj.status = "MOVING"
-            
-            # Hantera PO-kedjor
+            self.reserved_nodes[nxt] = agv_id
+            self.reserved_edges[(curr, nxt)] = agv_id
+            self.visited_nodes.add(nxt)
             allowed = self.child_can_go(
                 allowed=allowed,
                 PO_agv=PO_agv,
                 agv_id=agv_id
             )
+            
+        allowed = self.cycle_check(allowed, agvs)
 
-        return self.cycle_check(allowed, agvs)
+        return allowed
 
     def child_can_go(self, allowed, PO_agv:dict, agv_id, visited=None):
         if visited is None:
@@ -1001,8 +796,8 @@ class CollisionManager:
             if allowed[agv_id] == False:
 
                 # --------------- Lägger till nod_id inte tillåtna AGV står på --------------
-                agv_obj = self.agv_manager.get(agv_id=agv_id)
-                agv_current_node = agv_obj.current_node
+                agv = self.agv_manager.get(agv_id=agv_id)
+                agv_current_node = agv.current_node
 
                 # --------------- Bestämmer prioritet i när AGV ska åka -----------------
                 if len(agvs[agv_id].path) > 1:
@@ -1017,7 +812,6 @@ class CollisionManager:
 
                 if cycle != None:
                     for agv_id in cycle:
-                        agvs[agv_id].status = "MOVING"
                         allowed[agv_id] = True
         return allowed
 
@@ -1038,7 +832,7 @@ class CollisionManager:
 
         # Leta efter AGV på denna nod
         for agv_id, agv_obj in self.agv_manager.get_all().items():
-            if agv_obj.current_node == target and len(agv_obj.path) > 1:
+            if agv_obj.current_node == target:
                 next_node = agv_obj.path[1]
                 cycle.append(agv_id)
                 return self.dfs_cycle_check(
@@ -1050,7 +844,11 @@ class CollisionManager:
 
         # Om det inte är någon loop
         return None
-    
+
+
+        
+
+
     # ============================================================
     #   PBS-EVENTS - DIAGNOSTIK - INTE LOGIK
     # ============================================================
@@ -1076,8 +874,8 @@ class CollisionManager:
         node_to_agvs: dict[int, list[int]] = {}
 
         # Hämta alla noder AGV:er står på
-        for agv_id, agv_obj in agvs.items():
-            node = agv_obj.current_node
+        for agv_id, agv in agvs.items():
+            node = agv.current_node
             node_to_agvs.setdefault(node, []).append(agv_id)
 
         # Kolla om 2 AGV står på samma nod
@@ -1098,8 +896,8 @@ class CollisionManager:
     def _generate_blocked_node_events(self) -> list[Event]:
         events: list[Event] = []
 
-        for agv_id, agv_obj in self.agv_manager.get_all().items():
-            path = agv_obj.path
+        for agv_id, agv in self.agv_manager.get_all().items():
+            path = agv.path
             if not path or len(path) < 2:
                 continue
 
@@ -1125,8 +923,8 @@ class CollisionManager:
     # -----------------------------
     def agents_currently_on_node(self, node: int) -> set[int]:
         users = set()
-        for agv_id, agv_obj in self.agv_manager.get_all().items():
-            if agv_obj.path and agv_obj.path[0] == node:
+        for agv_id, agv in self.agv_manager.get_all().items():
+            if agv.path and agv.path[0] == node:
                 users.add(agv_id)
         return users
 
@@ -1137,7 +935,7 @@ class CollisionManager:
         """Returnerar alla agenter vars path använder noden."""
         users = set()
 
-        for agv_id, path in [(agvid, agv_obj.path) for agvid, agv_obj in self.agv_manager.get_all().items()]:
+        for agv_id, path in [(agvid, agv.path) for agvid, agv in self.agv_manager.get_all().items()]:
             if not path:
                 continue
 
@@ -1167,6 +965,8 @@ class CollisionManager:
                     events.append(Event("COLLISION", agent_a=id_a, agent_b=id_b))
 
         return events
+    
+
 
     # -----------------------------
     # Hjälp: kolla om två AGV möts på kant
@@ -1229,6 +1029,8 @@ class LifelongPBS:
         if not affected:
             return
 
+
+        # ===================== Problem med huvudlogiken =========================
         self._pbs_replan(affected)
         self._update_reservation_table()
 
@@ -1239,8 +1041,8 @@ class LifelongPBS:
         self.paths = self._pp(self.agents)
         self._update_reservation_table()
 
-        for agv_obj in self.agents:
-            self.PO[agv_obj] = set()
+        for agv in self.agents:
+            self.PO[agv] = set()
 
     # ---------------------------------------------------------
     # DETECT AFFECTED AGENTS
@@ -1294,7 +1096,7 @@ class LifelongPBS:
     def _pbs_replan(self, affected: set):
         def state_key(PO, paths):
             PO_key = tuple(sorted((k, tuple(sorted(v))) for k, v in PO.items()))
-            paths_key = tuple(sorted((agv_obj, tuple(path)) for agv_obj, path in paths.items()))
+            paths_key = tuple(sorted((agv, tuple(path)) for agv, path in paths.items()))
             return (PO_key, paths_key)
 
         root = {
@@ -1626,233 +1428,6 @@ class LifelongPBS:
         # No path found
         return None
 
-class IntruderTrapManager:
-    def __init__(self, agv_manager: AGVManager, path_finder: PathFinder, graph: Graph, simulation, total_agv,total_nodes):
-        self.intruder_mode_alg = 1
-        self.count = 0
-        
-        self.graph = graph
-        self.agv_manager = agv_manager
-        self.path_finder = path_finder
-        self.simulation = simulation
-        self.total_agv = total_agv
-        self.total_nodes = total_nodes
-        self.intruder = None
-
-    def intruder_catsh(self,intruder_objs):
-        
-        self.intruder = intruder_objs
-        agvs = self.agv_manager.get_all()
-    
-        if self.intruder_mode_alg == 0:
-            intruder, amount_of_movment,pbs_info = self._pursuit_greedy(agvs)
-            if amount_of_movment == 0:
-                self.intruder_mode_alg = 1
-                self.count = 0
-            print("Greedy: ",amount_of_movment )
-        if self.intruder_mode_alg == 1:
-            print("Inportenet nodes", self.count)
-            intruder,pbs_info = self._pursuit_inportante_nodes(agvs)
-            self.count += 1
-            
-            if self.count >= 3: #testa lite, 3 verkar vara bra
-                self.intruder_mode_alg = 0
-                
-        node_current = intruder.current_node
-        possible_next = list(self.graph.adj[node_current].keys())
-        agv_node_ids = [agv_obj.current_node for agv_obj in agvs.values()]
-        possible_next = [node_id for node_id in possible_next if node_id not in agv_node_ids]
-        
-        if len(possible_next) == 0: 
-            print("intruder locked in")
-            #self.captured = True
-            return True,pbs_info
-        return False,pbs_info
-                    
-         
-    def _pursuit_inportante_nodes(self, agvs):
-        intruder = self.intruder
-        intruder_node_current = intruder.current_node
-        possible_next = self._bfs_from_intruder(start_node_id=intruder_node_current)
-        pbs_info = []
-        
-        # 1. Mark all AGVs as free
-        for agv_obj in agvs.values():
-            agv_obj.is_busy = False
-
-        # 2. Assign AGVs to targets
-        for target in possible_next:
-            # A. Find closest free AGV
-            agv_obj = self.agv_manager.get_closest_agv(target)
-            agv_obj.is_busy = True
-
-            # B. Compute path
-            new_path = self.path_finder.aStar(agv_obj.current_node, target)
-            
-            # C. Handle no-path case
-            if len(new_path) <= 1:
-                agv_obj.path = []
-                pbs_info.append([agv_obj.id,[]])
-                #self.pbs.paths[agv_obj.id] = []
-                continue
-            
-            # D. Assign path
-            agv_obj.path = new_path 
-            pbs_info.append([agv_obj.id,new_path])
-            #self.pbs.paths[agv_obj.id] = new_path
-        return intruder,pbs_info
-    
-    def _pursuit_greedy(self, agvs):
-        # 1 skapa väg. greedy tänk
-        intruder = self.intruder
-        intruder_node_current = intruder.current_node
-
-        #skapa en lista med alla agv noder i ordning av id.
-        current_ocupied_nodes=[None]*self.total_agv
-        for agv_id, agv_obj in agvs.items():
-            current_ocupied_nodes[agv_id] = agv_obj.current_node
-
-        #antal noder som intruder kan komma åt
-        possible_next_amount = len(self._bfs_from_intruder_counter(start_node_id=intruder_node_current,ocupiedNodes=current_ocupied_nodes)) 
-        movment_this_iteration = []
-        relationship_neighbors = [] #[agv_obj2]
-
-        for agv_id, agv_obj in agvs.items(): # obs! kan hända att man skickar agv till samma nod, förhopninsvis löser resole det.
-            best_movment = None
-            Not_inportant = 0
-            agv_adj = self.graph.adj[agv_obj.current_node] 
-            best_possible_next_amount = possible_next_amount 
-
-            for neighbor in agv_adj.keys(): 
-
-                if neighbor in current_ocupied_nodes: #om det redan finns en agv på naber, hoppa över
-                    agv_id_neighbor = current_ocupied_nodes.index(neighbor)
-                    agv_obj_neighbor = self.agv_manager.get(agv_id_neighbor)
-                    agv_adj_neighbor = self.graph.adj[agv_obj_neighbor.current_node] 
-                    for neighbor_2 in agv_adj_neighbor: # se om finns utrymme att gå från naber nod
-                        if neighbor_2 not in current_ocupied_nodes:
-                            relationship_neighbors.append([agv_obj_neighbor])
-                    continue
-
-                current_ocupied_nodes_copy = current_ocupied_nodes.copy()
-                current_ocupied_nodes_copy[agv_id] = neighbor #byt ut element [agv_id] till grannonde vi vill testa
-                new_possible_next_amount = len(self._bfs_from_intruder_counter(start_node_id=intruder_node_current,ocupiedNodes=current_ocupied_nodes_copy)) #kör bfs
-                
-                if (best_possible_next_amount > new_possible_next_amount) and (neighbor not in current_ocupied_nodes): #om bfs har färre möjliga noder 
-                    best_movment = [agv_obj,neighbor] #lägg till granne i best_movment (agv_id,ny_nod)
-                    best_possible_next_amount = new_possible_next_amount
-                elif (best_possible_next_amount == new_possible_next_amount) and (neighbor not in current_ocupied_nodes): #om bfs har lika många noder
-                    Not_inportant = 1 
-
-            #förflyttningar denna inetartion    
-            if (best_movment is not None): 
-                movment_this_iteration.append(best_movment) # [[agv_id,ny_nod]]
-            elif (Not_inportant != 0): # om det inte spelar någon roll om rörelse
-                pass #eventuellt ta bort detta, vi kombinerar ändå
-                #choice = random.choice(list(agv_adj.keys())) #välj att flytta till random granne
-                #movment_this_iteration.append([agv_obj,choice])
-                
-        pbs_info = []
-        if len(movment_this_iteration) != 0:
-            #updatera agv path
-            for move in movment_this_iteration:
-                moving_agv = move[0]
-                start = moving_agv.current_node
-                goal = move[1]
-                new_path = self.path_finder.aStar(start, goal) #kanske överflödigt, men häller säkert(testa om kan ta bort när det fungerar)
-
-                moving_agv.path = new_path
-                pbs_info.append([moving_agv.id,new_path])
-                #self.pbs.paths[moving_agv.id] = new_path
-
-        elif relationship_neighbors is not None: # ifall agv står effter varann så åker den främsta ett steg
-            for relationship_neighbor in relationship_neighbors:
-                neighbor_obj = relationship_neighbor[0]
-                start = neighbor_obj.current_node
-                agv_adj = self.graph.adj[neighbor_obj.current_node]
-                goal = random.choice(list(agv_adj.keys()))
-
-                new_path = self.path_finder.aStar(start, goal) 
-
-                neighbor_obj.path = new_path
-                pbs_info.append([neighbor_obj.id,new_path])
-                #self.pbs.paths[neighbor_obj.id] = new_path
-                movment_this_iteration.append([neighbor_obj,goal])
-
-        
-        return intruder, len(movment_this_iteration),pbs_info
-        
-    def _bfs_from_intruder_counter(self, start_node_id, ocupiedNodes, accessible_nodes=None, queue=None):
-        if accessible_nodes is None:
-            accessible_nodes = []
-
-        # Initiera kön
-        if queue is None:
-            queue = [start_node_id]
-            accessible_nodes.append(start_node_id)
-
-        # Stoppa om vi hittat tillräckligt många noder
-        if len(accessible_nodes) >= self.total_nodes-self.total_agv-1:
-            return accessible_nodes
-
-        # Om kön är tom, avsluta
-        if not queue:
-            return accessible_nodes
-
-        # FIFO: hämta första elementet utan pop()
-        current = queue[0]
-        new_queue = queue[1:]   # resten av kön
-
-        # Lägg till grannar
-        for neighbor in self.graph.adj[current].keys():
-            if (neighbor not in accessible_nodes) and (neighbor not in ocupiedNodes):
-                accessible_nodes.append(neighbor)
-                new_queue.append(neighbor)
-
-                # Stoppa tidigt om vi nått målet
-                if len(accessible_nodes) >= self.total_nodes-self.total_agv-1:
-                    return accessible_nodes
-
-        # Fortsätt BFS
-        return self._bfs_from_intruder_counter(None, ocupiedNodes, accessible_nodes, new_queue)
-
-    def _bfs_from_intruder(self, start_node_id, accessible_nodes=None, queue=None):
-        if accessible_nodes is None:
-            accessible_nodes = []
-
-        # Initiera kön
-        if queue is None:
-            queue = [start_node_id]
-
-        # Stoppa om vi hittat tillräckligt många noder
-        if len(accessible_nodes) >= self.total_agv:
-            return accessible_nodes
-
-        # Om kön är tom, avsluta
-        if not queue:
-            return accessible_nodes
-
-        # FIFO: hämta första elementet utan pop()
-        current = queue[0]
-        new_queue = queue[1:]   # resten av kön
-
-        # Lägg till grannar
-        min_neighbors = 2
-        for neighbor in self.graph.adj[current].keys():
-            if neighbor not in accessible_nodes:
-                if current in self.graph.adj[neighbor].keys():
-                    min_neighbors += 1
-                if len(self.graph.adj[neighbor]) >= min_neighbors:
-                    accessible_nodes.append(neighbor)
-                new_queue.append(neighbor)
-
-                # Stoppa tidigt om vi nått mål antalet
-                if len(accessible_nodes) >= self.total_agv:
-                    return accessible_nodes
-
-        # Fortsätt BFS
-        return self._bfs_from_intruder(None, accessible_nodes, new_queue)
-      
 
 class Simulation:
     def __init__(self, x_max_nodes, y_max_nodes, total_agv, total_frames, interval_time, Reality, steps = 20):
@@ -1865,88 +1440,53 @@ class Simulation:
             self.executor = rclpy.executors.SingleThreadedExecutor()
             self.executor.add_node(self.node)
 
-        self.curr_pos   = {}
-        self.past_pos   = {}
-        self.next_pos   = {}
-        self.steps      = steps
+        self.curr_pos = {}
+        self.past_pos = {}
+        self.next_pos = {}
+        self.steps = steps
         self.last_frame = total_frames
-        self.agvs = {}
 
-        self.x_max_nodes    = x_max_nodes
-        self.y_max_nodes    = y_max_nodes
-        self.total_agv      = total_agv
-        self.total_frames   = total_frames
-        self.interval_time  = interval_time
-        self.total_nodes    = x_max_nodes * y_max_nodes
+        self.x_max_nodes = x_max_nodes
+        self.y_max_nodes = y_max_nodes
+        self.total_agv = total_agv
+        self.total_frames = total_frames
+        self.interval_time = interval_time
+        self.total_nodes = x_max_nodes * y_max_nodes
 
         # --- Skapa fig och ax ---
         self.fig, self.ax = plt.subplots()
 
         # --- Skapa alla managers ---
-        self.graph          = Graph()
-        self.graph_builder  = GraphBuilder(self.graph)
-        self.graph_plotter  = GraphPlotter(self.graph)
-        self.path_finder    = PathFinder(self.graph)
-        self.agv_manager    = AGVManager(self.graph)
-        self.fleet_manager  = FleetManager(self.agv_manager, self.path_finder, self.graph, self)
+        self.graph = Graph()
+        self.graph_builder = GraphBuilder(self.graph)
+        self.graph_plotter = GraphPlotter(self.graph)
+        self.path_finder = PathFinder(self.graph)
+        self.agv_manager = AGVManager(self.graph)
+        self.fleet_manager = FleetManager(self.agv_manager, self.path_finder, self.graph, self)
         self.collision_manager = CollisionManager(
             graph=self.graph,
             agv_manager=self.agv_manager,
             min_distance=0.001
         )
-        self.intruder_trap_manager = IntruderTrapManager(self.agv_manager, self.path_finder, self.graph,self, total_agv,self.total_nodes)
 
-        self.animators: dict[str, list | str, list] = {"agv": [], "intruder": []}
+        self.animators = []
         self.pbs = None     # Uppdateras för varje frame
-
-        # --- presut mode variabler ---
-        self.pursuit = False
-        self.captured = False
-        self.intruder_objs = None
-        
 
     # ---------------------------------------------------------
     # Setup
     # ---------------------------------------------------------
-    def setup(self):
-        time.sleep(1)
-        self.setup_graph()              # Skapar graf
-
-        if self.Reality == True:
-            self.spawn_agvs_realety()
-        else:
-            self.spawn_agvs()           # Skapar AGV
-
-        self.assign_initial_missions()  # Skapar första mission
-        self.setup_pbs()                # Gör så att AGV inte krockar
-        self.setup_animation()          # Startar animation
-        self.graph_plotter.plot_graph() # Ritar grafen och fordon
-
     def setup_graph(self):
         self.graph_builder.generate(self.x_max_nodes, self.y_max_nodes)
 
     def spawn_agvs(self):
         for agv_id in range(self.total_agv):
-            occupied = [agv_obj.current_node for agv_obj in self.agv_manager.get_all().values()]
+            occupied = [agv.current_node for agv in self.agv_manager.get_all().values()]
             candidates = [
-                ID for ID, node in self.graph.nodes.items()
+                ID for ID, node in self.graph.get_node().items()
                 if node.accessible and ID not in occupied
             ]
             start_node = random.choice(candidates)
             self.agv_manager.add_agv(agv_id, start_node)
-            self.next_pos[agv_id] = self.graph.nodes[start_node].pos()
-            self.past_pos[agv_id] = self.graph.nodes[start_node].pos()
-    
-    def spawn_agvs_realety(self):   
-            start_nodes = [0, 4, 59]    #(-2.75,-1.0)   #(-2.75,1.0)    #(2.75,1.0)
-            if self.total_agv > 3:
-                for agv_id in range(self.total_agv): #startar alla agv på nod_id = agv_id
-                    start_node = agv_id
-                    self.agv_manager.add_agv(agv_id, start_node)
-            else:
-                for idx in range(self.total_agv):
-                    self.agv_manager.add_agv(idx, start_nodes[idx]) 
-
 
     def assign_initial_missions(self):
         for _ in range(self.total_agv):
@@ -1960,498 +1500,136 @@ class Simulation:
         for agv_id in range(self.total_agv):
             start_node = self.agv_manager.get(agv_id).current_node
             start_coord = self.graph.get_node_coord(start_node)
-            self.animators["agv"].append(PathAnimator(self.ax, start_coord, agv_id))
-
-    def setup_intruder_closest_node(self): 
-        value = 0
-        start_node_id = None
-        while value == 0:
-            self.executor.spin_once(timeout_sec=0.1) #{x:...,y:...}
-            self.intruder_data = self.node.intruder_data 
-            if self.intruder_data is not None:
-                x = self.intruder_data.get('x',None)
-                y = self.intruder_data.get('y',None)
-                if x is not None and y is not None:
-                    x = x/1000
-                    y = y/1000
-                    
-                    current_position_cord = (x,y)
-
-                    #om vi fott position, se vilken nod som är närmast och retunera närmaste nods id.
-                    node_cordinates = self.graph.get_all_nodes_coords() 
-
-                    distan_best = float('inf')
-                    node_id_best = float('inf')
-                    for node_id, distin_node in node_cordinates.items():
-                        distan = ((distin_node[0] - x)**2 + (distin_node[1] - y)**2)**0.5
-                        if distan < distan_best:
-                            distan_best = distan
-                            node_id_best = node_id
-
-                    if node_id_best != float('inf'):
-                        start_node_id = node_id_best
-                        value +=1
-
-        return start_node_id, current_position_cord
-
-
-    def setup_pursuit(self, agvs):
-        # skapa inkräktaren ------------------------------
-        if Reality is not True:
-            occupied = [agv_obj.current_node for agv_obj in self.agv_manager.get_all().values()]
-            candidates = [ID for ID, node in self.graph.nodes.items()
-                        if node.accessible and ID not in occupied]
-            start_node = random.choice(candidates)
-            self.intruder_objs = [intruder(start_node, self.graph)]
-            start_node_obj = self.graph.nodes[start_node]
-
-            start_coord = self.graph.get_node_coord(start_node)
-            self.animators["intruder"].append(IntruderAnimator(self.ax, start_coord, 10))
-        else:
-            # se vilke nod den är närmast.
-            start_node_id,current_position_cord = self.setup_intruder_closest_node()
-            self.intruder_objs = [intruder(start_node_id, self.graph)]
-            self.intruder_objs[0].current_position = current_position_cord
-        return
+            self.animators.append(PathAnimator(self.ax, start_coord, agv_id))
 
     # ---------------------------------------------------------
     # Update loop (kärnan)
     # ---------------------------------------------------------
-    def update(self, frame):
-        if not self.pursuit:
-            if not Reality:
-                self._start_digital_pursuit(frame)
-            else:
-                self._start_reality_pursuit()
-           
-        if not self.pursuit:
-            self.update_transport(frame)
-        elif self.pursuit:
-            self.update_pursuit(frame)
-
-    def _start_digital_pursuit(self, frame):
-        if frame > 6 * self.steps - 1:# startar pursuit ungifär 30 + iterationer in. 
-            print("Pursuit setting")
-            agvs = self.agv_manager.get_all()
-            self.pursuit = True
-            self.setup_pursuit(agvs)  #skapa en intruder och nollställ path för agvs
-        pass
-
-    def _start_reality_pursuit(self):
-        # kolla om fått info från mocap om att intruder hittad
-        intruder_found = self._update_check_pursuit() # info, kollare.
-        if intruder_found == True:
-            print("Pursuit setting")
-            agvs = self.agv_manager.get_all()
-            self.pursuit = True
-            self.setup_pursuit(agvs) #redegerad
     
-    def update_pursuit(self, frame): # mode för inkräktare ska fångas            
+    def update(self, frame):
+        
         artists = []
         agvs = self.agv_manager.get_all()
 
-        # 1. Get stable frame
-        if self._needs_stabilization(frame):
-            return self._stabilize_initial_frame(
-                frame=frame, 
-                artists=artists
-            )
+        # ========= Nytt =============
+        if frame != (self.last_frame + 1) % self.total_frames and frame < self.total_frames:
+            for agv_id, agv in agvs.items():
+                curr = self.graph.get_node_coord(agv.current_node)
+                self.animators[agv_id].update_path([curr])
 
-        # 2. Determine next step
-        if frame % self.steps == 1 or self.steps == 1: #Om frame 0 (notera inte total_frames)
-
-            #huvudogik för intruder fångst + colla om fångst uppnåts
-            intruder = self.intruder_objs[0]
-            if not self.captured:
-                captured,pbs_info = self.intruder_trap_manager.intruder_catsh(intruder)
-                #Om intruder captured stanna alla agv
-                if captured == True:
-                    self.captured = True
-                    for agv_id, agv_obj in agvs.items():
-                        self.fleet_manager.complete_mission(agv_id)
-
-                for pbs_in in pbs_info: #för pbs (pbs_in = [agv_id,new_path])
-                    self.pbs.paths[pbs_in[0]] = pbs_in[1]
-
-
-            self._resolve_collisions(intruder = intruder)
-            self._update_next_nodes()
-            # self._run_diagnostics()
-            # self._run_pbs_events()
-
-        # 3. Uppdatera paths + animation
-        pub_hold = {}
-        for agv_id, agv_obj in agvs.items():
-            self.update_agv_animation(agv_id, agv_obj, frame)
-
-            # 4. Verkliga positioner
-            if self.Reality == True:
-                self.mocap_data = self._get_agv_real_positions()
-                if self.mocap_data is not None:
-                    pub_hold = self._prepare_agv_payload(
-                        pub_hold=pub_hold,
-                        agv_id=agv_id
-                        )
-        if self.Reality == True:
-            self.node.send_one(json.dumps(pub_hold))
-        
-        # 4. Animera intruder
-        if self.Reality:
-            # Ta emot intruder position i verkligheten
-            self._update_next_intruder()
-        else:
-            artists.extend(self.decide_intuder_action(frame, agvs=agvs))
-
-        return self._end_of_frame(artists=artists)
-    
-
-    def decide_intuder_action(self, frame: int, agvs: dict[AGVID, AGV]):
-        animator = self.animators["intruder"][0]
-        if frame % self.steps == 0:
-            intruder = self.intruder_objs[0]
-
-            # Hämtar alla upptagna nod_id
-            agv_node_ids = [agv_obj.current_node for agv_obj in self.agvs.values()]
-
-            # Nuvarande position och nod
-            node_current = intruder.current_node
-            coord_current = intruder.current_position
-
-            # Välj nästa nod slumpmässigt
-            possible_next = list(self.graph.adj[node_current].keys())
-            possible_next = [node_id for node_id in possible_next if node_id not in agv_node_ids]
+                artists.extend(self.animators[agv_id].update(frame))
             
-            if len(possible_next) > 0:
-                node_next = random.choice(possible_next)
-            else: 
-                print("intruder locked in")  
-                node_next = node_current #kanske ska ta bort detta då jag kollar detta på annat ställe och kan skapa problem
-                #self.captured = True
-            coord_next = self.graph.get_node_coord(node_next)
-
-            # Uppdatera animatorns path
-            animator.update_path([coord_current, coord_next])
-
-            # Spara ny nod och position
-            intruder.current_node = node_next
-            intruder.current_position = coord_next
-        return animator.update(frame)
+            if self.Reality != True:
+                return artists
+            else:
+                return
         
-    def update_transport(self, frame, allowed = None):
-        artists = []
-        self.agvs = self.agv_manager.get_all()
+        if frame % self.steps == 1 or self.steps == 1:
+            # 1. Nya missions
 
-        if self._needs_stabilization(frame):
-            return self._stabilize_initial_frame(
-                frame=frame, 
-                artists=artists
-            )
-        #print(self.graph.get_all_nodes_coords()) #---------------------------ta bort nog----
-        # TODO: Uppdaterar på position istället för frame (Funkar typ inte än)
-        # for agv_id, agv_obj in self.agvs.items():
-        #     if self._should_update_missions_pos(agv_obj=agv_obj):
-        #         self._update_transport_missions_pos(agv_id=agv_id, agv_obj=agv_obj)
-        #         self._resolve_collisions_pos(agv_id=agv_id, agv_obj=agv_obj)
-        #         self._update_next_nodes_pos(agv_id=agv_id, agv_obj=agv_obj)
-                # self._run_diagnostics()
-                # self._run_pbs_events()
+            self.allowed = {agv_id: True for agv_id in agvs.keys()}
+            for agv_id, agv in agvs.items():
+                if len(agv.path) <= 1:
+                    agv.complete_mission()
+                    mission = self.fleet_manager.create_mission()
 
-        # TODO: Detta fungerar
-        if self._should_update_missions_frames(frame=frame):
-            self._update_transport_missions()
-            self._resolve_collisions()
-            self._update_next_nodes()
-            self._run_diagnostics()
-            self._run_pbs_events()
+                    start = agv.current_node
+                    goal = mission.path[-1]
+
+                    new_path = self.path_finder.aStar(start, goal)
+                    agv.path = new_path
+                    self.pbs.paths[agv_id] = new_path
+
+            # 2. Collision resolve
+            self.allowed = self.collision_manager.resolve(agvs)
+
+            # 3. Hämta nästa nod AGV ska till
+            for agv_id, agv in agvs.items():
+                if self.allowed[agv_id] and len(agv.path) > 1:
+                    
+                    # =============== Nytt ===================
+
+                    agv.past_node = agv.current_node
+                    agv.current_node = agv.path.pop(1)
+                    self.past_pos[agv_id] = self.graph.get_node_coord(agv.past_node)
+                    self.next_pos[agv_id] = self.graph.get_node_coord(agv.current_node)
+
+                    # =======================================
+
+            # 4. Diagnostik
+            events = self.collision_manager.get_events(agvs)
+            collisions = [(event.agent_a, event.agent_b) for event in events if event.type == "COLLISION"]
+            if collisions:
+                print("Kollision upptäckt mellan:")
+                for a, b in collisions:
+                    print(f" - {a} och {b} på nod {agvs[a].next_node}")
+
+            # 5. PBS-event
+            events = self.collision_manager.get_events(agvs)
+            self.pbs.step(events)
 
         # 6. Uppdatera paths + animation
-        pub_hold = {}
-        for agv_id, agv_obj in self.agvs.items():
-            artists.extend(self.update_agv_animation_pos(agv_id, frame))
+        for agv_id, agv in agvs.items():
+            # print(self.pbs.paths[agv_id])
+            agv.path = self.pbs.paths[agv_id]
 
-            # 7. Verkliga positioner
-            if self.Reality:
-                self.mocap_data = self._get_agv_real_positions()
-                if self.mocap_data is not None:
-                    pub_hold = self._prepare_agv_payload(
-                        pub_hold=pub_hold,
-                        agv_id=agv_id
-                    )
+            if self.allowed[agv_id] and len(agv.path) >= 1:       # AGV kör
 
-        if self.Reality:
-            self.node.send_one(json.dumps(pub_hold))
-        
-        return self._end_of_frame(artists)
-
-    def _needs_stabilization(self, frame):
-        return (
-            frame != (self.last_frame + 1) % self.total_frames
-            and frame < self.total_frames
-        )
-    
-    def _stabilize_initial_frame(self, frame, artists):
-        for agv_id, agv_obj in self.agvs.items():
-            curr = self.graph.get_node_coord(agv_obj.current_node)
-            self.animators["agv"][agv_id].update_path([curr])
-            artists.extend(self.animators["agv"][agv_id].update(frame))
-        if self.Reality is not True:
-            return artists
-        else:
-            return
-    
-    def _should_update_missions_frames(self, frame):
-        return (
-            frame % self.steps == 1 
-            or self.steps == 1
-        )
-
-    def _should_update_missions_pos(self, agv_obj: AGV, min_distance_from_node: float = 0.02):
-        x_curr, y_curr = agv_obj.current_position
-        x_nxt, y_nxt = self.graph.nodes[agv_obj.current_node].pos()
-        x_past, y_past = self.graph.nodes[agv_obj.previous_node_id].pos()
-
-        total_dist = ((x_nxt - x_past)**2 + (y_nxt - y_past)**2)**0.5
-        traveled_dist = ((x_curr - x_past)**2 + (y_curr - y_past)**2)**0.5
-        remaining_dist = ((x_curr - x_nxt)**2 + (y_curr - y_nxt)**2)**0.5
-
-        return (
-            remaining_dist < min_distance_from_node or
-            traveled_dist > total_dist
-        )
-    
-    def _update_transport_missions(self):
-        for agv_id, agv_obj in self.agvs.items():
-            self._update_transport_missions_pos(
-                agv_id=agv_id, 
-                agv_obj=agv_obj
-                )
-
-    def _update_transport_missions_pos(self, agv_id, agv_obj):
-        if len(agv_obj.path) <= 1:
-            agv_obj.complete_mission()
-            mission = self.fleet_manager.create_mission()
-            start = agv_obj.current_node
-            goal = mission.path[-1]
-            new_path = self.path_finder.aStar(start, goal)
-            agv_obj.path = new_path
-            self.pbs.paths[agv_id] = new_path
-        agv_obj.status = "IDLE"
-    
-    def _resolve_collisions(self, intruder = None):
-        self.allowed = self.collision_manager.resolve(self.pursuit, intruder, self.agvs)
-
-    def _resolve_collisions_pos(self, agv_id, agv_obj):
-        self.allowed = self.collision_manager.resolve_pos(
-            pursuit=self.pursuit,
-            intruder=None,
-            agv_id=agv_id,
-            agv_obj=agv_obj,
-            agvs=self.agvs
-        )
-
-    def _get_nxt_agv_pos_cord(self, agv_id, agv_obj):
-        # 1. Hitta AGVs
-        self.executor.spin_once(timeout_sec=0.1)
-        self.mocap_data = self.node.mocap_data
-
-        # 2. Fortästt om AGV är hittad
-        if self.mocap_data is not None:
-            # A. Allmän information om duck från mocap
-            wanted_duck = "duck{}".format(agv_id + 3)
-            body_index = self.mocap_data['names']
-            bodies = self.mocap_data['bodies']
-            index = body_index[wanted_duck]
-
-            # B. Bestäm nästa position AGV ska till
-            if bodies[index] is None:
-                try:
-                    next_node = agv_obj.path[1]
-                except:
-                    next_node = self.graph.get_node_coord(agv_obj.current_node)
-                next_coord = self.graph.get_node_coord(next_node)
-                self.next_pos[agv_id] = next_coord 
-
-    def _update_next_nodes(self):
-        for agv_id, agv_obj in self.agvs.items():
-            if self.allowed[agv_id]:
-                if self.Reality:
-                    self._get_nxt_agv_pos_cord(
-                        agv_id=agv_id, 
-                        agv_obj=agv_obj
-                        )
+                # ============= Nytt ==============
+                curr_coord = {}
+                curr_coord[agv_id] = agv.current_position
+                if frame % self.steps == 0:
+                    curr_coord[agv_id] = self.next_pos[agv_id]
                 else:
-                    agv_obj.previous_node_id = agv_obj.current_node
-                    agv_obj.current_node = agv_obj.path.pop(1)
-                    self.past_pos[agv_id] = self.graph.get_node_coord(agv_obj.previous_node_id)
-                    self.next_pos[agv_id] = self.graph.get_node_coord(agv_obj.current_node)
+                    curr_coord[agv_id] = ((self.next_pos[agv_id][0]-self.past_pos[agv_id][0])/self.steps + curr_coord[agv_id][0], 
+                                            (self.next_pos[agv_id][1]-self.past_pos[agv_id][1])/self.steps + curr_coord[agv_id][1])
+                agv.current_position = curr_coord[agv_id]
 
-    def _update_next_intruder(self):
-        intruder = self.intruder_objs[0]
+                self.animators[agv_id].update_path([curr_coord[agv_id], self.next_pos[agv_id]])
 
-        if self.Reality:
-            self.executor.spin_once(timeout_sec=0.1) #{x:...,y:...}
-            self.intruder_data = self.node.intruder_data 
-            if self.intruder_data is not None:
-                x = self.intruder_data.get('x',None)
-                y = self.intruder_data.get('y',None)
-                if x is not None and y is not None:
-                    x = x/1000
-                    y = y/1000
-                    
-                    intruder.current_position = (x,y)
+            else:                                           # AGV står stilla
+                curr = self.graph.get_node_coord(agv.current_node)
+                self.animators[agv_id].update_path([curr])
 
-                    intr_curr_node = intruder.current_node #Ta fram senaste nod den var på 
-                    possible_next = list(self.graph.adj[intr_curr_node].keys()) #grannar till denna nod
-                    for adj in possible_next: 
-                        next_cord = self.graph.get_node_coord(adj)
-                        distan = ((x - next_cord[0])**2 + (y - next_cord[1])**2)**0.5
-                        if distan < 0.1: #updatera intruder current_nod om den är nära en granne.
-                            intruder.past_node = intr_curr_node # osäker om detta behövs. Kanske kan ta bort i intruder def.
-                            intruder.current_node = adj
+            artists.extend(self.animators[agv_id].update(frame))
 
-                    #uppdatera den kontinueligt.
-                        #ska nog göra en destansbaserad i stället för startnod och kolla grannar den är nära. 
-                        #Tror grannar nog är bäst ändå då det minskar tiden/Ordo O().
+            # ============= ROS ==================
+            if self.Reality == True:
+                # ----------- Hämta nuvarande position ----------------
+                # x, y = 0,0 # Hämta nuvarande position 
+                # agv.update_node(x, y)
+                # ------------ Skicka nästa nod -----------------
 
-
-    def _update_check_pursuit(self): #Behöver justeras
-        intruder_found = False
-
-        if self.Reality is True:
-            self.executor.spin_once(timeout_sec=0.1) #{x:...,y:...}
-            self.intruder_data = self.node.intruder_data  
-            if self.intruder_data is not None:
-                x = self.intruder_data.get('x',None)
-                y = self.intruder_data.get('y',None)
-                if x is not None and y is not None:
-                    intruder_found = True
-        return intruder_found
-                    
-
-    def _update_next_nodes_pos(self, agv_id, agv_obj):
-        if self.allowed[agv_id] and len(agv_obj.path) > 1:
-            if self.Reality:
-                self._get_nxt_agv_pos_cord(
-                    agv_id=agv_id, 
-                    agv_obj=agv_obj
-                    )
-            else:
-                agv_obj.previous_node_id = agv_obj.current_node
-                agv_obj.current_node = agv_obj.path.pop(1)
-                self.past_pos[agv_id] = self.graph.get_node_coord(agv_obj.previous_node_id)
-                self.next_pos[agv_id] = self.graph.get_node_coord(agv_obj.current_node)
-
-    def _run_diagnostics(self):
-        events = self.collision_manager.get_events(self.agvs)
-        collisions = [(event.agent_a, event.agent_b) for event in events if event.type == "COLLISION"]
-        if collisions:
-            print("Kollision upptäckt mellan:")
-            for a, b in collisions:
-                print(f" - {a} och {b} på nod {self.agvs[a].next_node_id}")
-
-    def _run_pbs_events(self):
-        events = self.collision_manager.get_events(self.agvs)
-        self.pbs.step(events)
-
-    def update_agv_animation(self, agv_id, agv_obj, frame):
-        animator = self.animators["agv"][agv_id]
-
-        # AGV står still
-        if not self.allowed[agv_id] or len(agv_obj.path) == 0:
-            curr = self.graph.get_node_coord(agv_obj.current_node)
-            animator.update_path([curr])
-            return animator.update(frame)
-
-        # AGV rör sig (simulerad)
-        if not self.Reality:
-            if frame % self.steps == 0:
-                agv_obj.current_position = self.next_pos[agv_id]
-            else:
-                dx = (self.next_pos[agv_id][0] - self.past_pos[agv_id][0]) / self.steps
-                dy = (self.next_pos[agv_id][1] - self.past_pos[agv_id][1]) / self.steps
-                agv_obj.current_position = (
-                    agv_obj.current_position[0] + dx,
-                    agv_obj.current_position[1] + dy
-                )
-            animator.update_path([agv_obj.current_position, self.next_pos[agv_id]])
-        return animator.update(frame)
-    
-    def update_agv_animation_pos(self, agv_id, frame):
-        agv_obj = self.agv_manager.agvs[agv_id]
-        animator = self.animators["agv"][agv_id]
-
-        # AGV står still
-        if not self.allowed[agv_id] or len(agv_obj.path) == 0:
-            curr = self.graph.get_node_coord(agv_obj.current_node)
-            animator.update_path([curr])
-            return animator.update(frame)
-
-        # AGV rör sig (simulerad)
-        if not self.Reality:
-            dx = (self.next_pos[agv_id][0] - self.past_pos[agv_id][0]) / self.steps
-            dy = (self.next_pos[agv_id][1] - self.past_pos[agv_id][1]) / self.steps
-            agv_obj.current_position = (
-                agv_obj.current_position[0] + dx,
-                agv_obj.current_position[1] + dy
-            )
-            animator.update_path([agv_obj.current_position, self.next_pos[agv_id]])
-        return animator.update(frame)
-
-    def _get_agv_real_positions(self):
-        self.executor.spin_once(timeout_sec=0.1)
-        return self.node.mocap_data
-    
-    def _prepare_agv_payload(self, pub_hold: dict, agv_id: AGVID):
-        agv_obj = self.agv_manager.agvs[agv_id]
-
-        wanted_duck = "duck{}".format(agv_id + 3)
-        body_index = self.mocap_data['names']
-        bodies = self.mocap_data['bodies']
-        index = body_index[wanted_duck]
-
-        if bodies[index] is not None:
-            position, _ = bodies[index]
-            x, y = position[0]/1000, position[1]/1000
-            if x is not None or y is not None:
-                agv_obj.update_node((x, y))
-
-        # ------------ Skicka nästa nod -----------------
-        try:
-            nextnext_node_id = agv_obj.path[1] 
-            (x1, y1) = self.graph.get_node_coord(nextnext_node_id)
-
-            nextnext_node_id = agv_obj.path[2]
-            (x2, y2) = self.graph.get_node_coord(nextnext_node_id)
-            pub_hold["duck{}".format(agv_id + 3)] = (x1,y1,x2,y2)
-        except:
-            try:
-                nextnext_node_id = agv_obj.path[1] 
-                (x1, y1) = self.graph.get_node_coord(nextnext_node_id)
-
-                pub_hold["duck{}".format(agv_id + 3)] = (x1,y1, x1,y1)
-            except:
-                (x0, y0) = self.next_pos[agv_id]
-                pub_hold["duck{}".format(agv_id + 3)] = (x0,y0,x0,y0)
-        return pub_hold
-
-    def _end_of_frame(self, artists):
+                (x1, y1) = self.next_pos[agv_id]
+                self.node.send_one("duck{},{},{}".format(agv_id + 3, x1, y1))   # duck_name, x1, y1 = msg.split(",")
+                self.executor.spin_once(timeout_sec=0.1)
+                
         self.last_frame += 1
-        if self.Reality is not True:
+
+        if self.Reality != True:
             return artists
         else:
             return 
-        
+
     # ---------------------------------------------------------
     # Kör simuleringen
     # ---------------------------------------------------------
     def run(self):
-        self.setup()
+        self.setup_graph()              # Skapar graf
+        self.spawn_agvs()               # Skapar AGV
+        self.assign_initial_missions()  # Skapar första mission
+        self.setup_pbs()                # Gör så att AGV inte krockar
+        self.setup_animation()          # Startar animation
+        self.graph_plotter.plot_graph() # Ritar grafen och fordon
+        
+        
+
         
         if self.Reality == True:
             frame = 0
             while True:
                 self.update(frame)
-                time.sleep(0.2)
+                time.sleep(0.1)
                 frame += 1
         else:
             self.ani = FuncAnimation(
@@ -2464,12 +1642,13 @@ class Simulation:
             plt.show()
 
 
+
 def main():
     sim = Simulation(
-        x_max_nodes=15,  # Multiple of 3
+        x_max_nodes=12,  # Multiple of 3
         y_max_nodes=5,
-        total_agv=33,
-        total_frames=5000,
+        total_agv=48,
+        total_frames=5,
         interval_time=1,
         Reality=Reality,
         steps = 5

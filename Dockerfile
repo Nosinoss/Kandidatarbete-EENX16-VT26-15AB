@@ -45,7 +45,7 @@ RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
   cflib\ 
   rowan\
   transforms3d\
-  empy\
+  "empy==3.3.4"\
   lark\
   catkin_pkg\
   numpy\

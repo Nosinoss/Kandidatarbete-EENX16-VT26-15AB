@@ -108,15 +108,14 @@ def main(args=None):
     thread = threading.Thread(target=rclpy.spin, args=(minimal_subscriber,), daemon=True)
     thread.start()
 
-    
 
     # NY - lyft
     cf.takeoff(targetHeight=1.0, duration=3.0)
-    timeHelper.sleep(20.0)
+    timeHelper.sleep(4.0)
 
     # NY - hovra och skriv ut bilens position i 20 sekunder
     print("Hovrar, letar efter bilen...")
-    for _ in range(40):
+    for _ in range(10):
         if minimal_subscriber.rc_pos is not None:
             print(f"Bil: x={minimal_subscriber.rc_pos.x:.2f}  y={minimal_subscriber.rc_pos.y:.2f}")
         else:

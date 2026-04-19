@@ -4,7 +4,65 @@ import math
 import shutil
 import numpy as np
 
+def acc_limiter(t, params, max_acc):
+	A = params["width"]
+	B = params["depth"]
+	a = params.get("freq_x", 1.0)
+	b = params.get("freq_y", 1.0)
+
+	amax = max(A*a**2, B*b**2)
+
+	scale = min(1.0, math.sqrt(max_acc/amax))
+
+	return t*scale
+
+
+def spiral_time_from_acc(params):
+    a = params["width"] / 2
+    b = params["depth"] / 2
+
+    turns = params["turns"]
+    max_acc = params["max_acc"]
+
+    # Den effektiva radien / RMS ska vara bättre enligt Google
+    r_eff = math.sqrt(a**2 + b**2)
+
+    r_min = params["r_min"] * r_eff
+    r_avg = (r_eff + r_min) / 2
+
+    safety = params["safety"]											# Kan behövas ställas in ytterligare oklart, en hittepå variabel
+
+    T = 2 * math.pi * turns * math.sqrt((r_avg * safety) / max_acc)
+    return T
+
+def rectilinear_search(t,params):
+    
+    
+    
+    raise NotImplementedError
+
+def spiral_search(t,params):
+    A = params["width"]
+    B = params["depth"]
+    T = params["total_time"]  
+    s = t / T                 # normaliserad tid [0,1]
+    
+    a = A/2
+    b = B/2
+    
+    r_min = params["r_min"]							# Hur långt från centrum är tillräckligt bra, dvs slipper skarpa svängar i slutet. 
+    r_scale = 1 - (1 - r_min) * s					# Bestämmer skal enligt hur snabbt vi rör oss mot centrum
+
+    theta = 2 * math.pi * params["turns"] * s		# Bestämmer hur snabbt vi roterar
+
+    x = (a * r_scale) * math.cos(theta)
+    y = (b * r_scale) * math.sin(theta)
+
+    return x, y, params["z"], 0
+
+
 def test_sine_x(t, params):
+	t = acc_limiter(t, params, params["max_acc"])
 	A = params["width"]/2
 	center = A						# Lite onödig just här men bra för scaling
 	omega = 2*math.pi/params["total_time"]
@@ -17,6 +75,7 @@ def test_sine_x(t, params):
 	return x, y, z, yaw
 
 def lissajous_curve(t, params):
+	t = acc_limiter(t, params, params["max_acc"])
 	A = params["width"]
 	B = params["depth"]
 	a = params["freq_x"]
@@ -31,10 +90,17 @@ def lissajous_curve(t, params):
 	return x, y, z, yaw
 
 def generate_csv(filename, src, dst, traj_fct, params):
+    
+    
 	total_time = params["total_time"]
 	segment_duration = params.get("segment_duration", 1.0)
-	points_per_segment = params.get("points_per_segment", 20)
-	
+	points_per_segment = params.get("points_per_segment", 50)
+ 
+	if traj_fct == spiral_search:
+		params["total_time"] = spiral_time_from_acc(params)
+		total_time = params["total_time"]
+		print("Optimala T:", total_time)
+		
 	# Skapa CSV-filen
 	rows = []
 
@@ -50,6 +116,8 @@ def generate_csv(filename, src, dst, traj_fct, params):
 			y_points.append(y)
 			z_points.append(z)
 			yaw_points.append(yaw)
+			#params["global_t"] = params["global_t"] + (t+1)
+
 
 		x_coeffs = np.polyfit(np.linspace(0, 1, points_per_segment), x_points, 7)[::-1]
 		y_coeffs = np.polyfit(np.linspace(0, 1, points_per_segment), y_points, 7)[::-1]
@@ -69,7 +137,7 @@ def generate_csv(filename, src, dst, traj_fct, params):
 	with open(filename, "w", newline="") as f:
 		writer = csv.writer(f)
 
-		header = ["Duration"]
+		header = ["duration"]
 		for axis in ["x", "y", "z", "yaw"]:
 			for i in range(8):
 				header.append(f"{axis}^{i}")
@@ -91,16 +159,24 @@ def main():
 		"depth": 1.0,
 		"z": 1.0,
 		"y": 0.0,
-		"total_time": 10.0,
+		"total_time": 90.0,
 		"steps": 100,
+		"max_acc": 0.2,
+		"points_per_segment": 20,
 
 		# Nedanstående främst för trig-algoritmer som Lissajous
 		"freq_x": 3.0,
 		"freq_y": 5.0,
-		"delta": math.pi/2
+		"delta": math.pi/2,
+		"points_per_segment": 20,
+  
+		# Nedanstående tillhör främst spiral search
+		"r_min": 0.1,
+		"turns": 2,					# Hur många gånger den passerar en axel
+		"safety": 1.5				# För att inte få för hög acc
 	}
 
-	generate_csv("lissajous.csv", source, destination, lissajous_curve, params)
+	generate_csv("lissajous.csv", source, destination, spiral_search, params)
 
 if __name__ == "__main__":
 	main()

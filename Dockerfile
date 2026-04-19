@@ -45,12 +45,13 @@ RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
   cflib\ 
   rowan\
   transforms3d\
-  empy\
+  "empy==3.3.4"\
   lark\
   catkin_pkg\
   numpy\
   PyYAML \
   qtm \
+  matplotlib \
   "nicegui < 3.0"
 # (<3.0 due to breaking changes in > 3.x)
 

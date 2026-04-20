@@ -21,8 +21,14 @@ def acc_limiter(t, params, max_acc):
 def spiral_time_from_acc(params):
     a = params["width"] / 2
     b = params["depth"] / 2
-
-    turns = params["turns"]
+    	
+    spacing = params.get("line_spacing", 0.1)
+    
+    r_min = params["r_min"]	
+    r_max = math.sqrt(a**2 + b**2)
+    
+    turns = max(1, int((r_max * (1 - r_min)) / spacing))
+    
     max_acc = params["max_acc"]
 
     # Den effektiva radien / RMS ska vara bättre enligt Google
@@ -36,11 +42,40 @@ def spiral_time_from_acc(params):
     T = 2 * math.pi * turns * math.sqrt((r_avg * safety) / max_acc)
     return T
 
-def rectilinear_search(t,params):
-    
-    
-    
-    raise NotImplementedError
+def rectilinear_search(t, params):
+    A = params["width"]
+    B = params["depth"]
+    T = params["total_time"]
+
+    spacing = params["line_spacing"]
+    lines = max(2, int(B / spacing) + 1)
+
+    # total path length (approx)
+    L_total = lines * A
+
+    # progress along path (this replaces time scaling)
+    s = t / T
+    d = s * L_total
+
+    # which line are we on
+    line_idx = int(d // A)
+    line_idx = min(line_idx, lines - 1)
+
+    # progress along current line
+    line_d = d % A
+    line_s = line_d / A
+
+    # zig-zag direction
+    if line_idx % 2 == 0:
+        x = -A/2 + A * line_s
+    else:
+        x = A/2 - A * line_s
+
+    # vertical position
+    y = -B/2 + spacing * line_idx
+    y = min(y, B/2)
+
+    return x, y, params["z"], 0
 
 def spiral_search(t,params):
     A = params["width"]
@@ -52,29 +87,23 @@ def spiral_search(t,params):
     b = B/2
     
     r_min = params["r_min"]							# Hur långt från centrum är tillräckligt bra, dvs slipper skarpa svängar i slutet. 
+    
+    spacing = params.get("line_spacing", 0.1)
+    
+    r_max = math.sqrt(a**2 + b**2)
+    
+    turns = max(1, int((r_max * (1 - r_min)) / spacing))
+    
     r_scale = r_min + (1 - r_min) * s				# Bestämmer skal enligt hur snabbt vi rör oss mot centrum eller från.
     #r_scale = 1 - (1 - r_min) * s					# Detta börjar utifrån och rör sig inåt
 
-    theta = 2 * math.pi * params["turns"] * s		# Bestämmer hur snabbt vi roterar
+    theta = 2 * math.pi * turns * s		# Bestämmer hur snabbt vi roterar
 
     x = (a * r_scale) * math.cos(theta)
     y = (b * r_scale) * math.sin(theta)
 
     return x, y, params["z"], 0
 
-
-def test_sine_x(t, params):
-	t = acc_limiter(t, params, params["max_acc"])
-	A = params["width"]/2
-	center = A						# Lite onödig just här men bra för scaling
-	omega = 2*math.pi/params["total_time"]
-
-	x = A*math.sin(omega*t)+center
-	y = params["y"]
-	z = params["z"]
-	yaw = 0
-
-	return x, y, z, yaw
 
 def lissajous_curve(t, params):
 	t = acc_limiter(t, params, params["max_acc"])
@@ -101,8 +130,8 @@ def generate_csv(filename, traj_fct, params):
 	if traj_fct == spiral_search:
 		params["total_time"] = spiral_time_from_acc(params)
 		total_time = params["total_time"]
-		print("Optimala T:", total_time)
 		
+	print("Optimala T:", total_time)
 	# Skapa CSV-filen
 	rows = []
 
@@ -148,6 +177,12 @@ def generate_csv(filename, traj_fct, params):
 
 		for row in rows:
 			writer.writerow(row)
+   
+	size_bytes = os.path.getsize(filename)
+	size_kb = size_bytes / 1024
+
+	print(f"CSV saved to: {filename}")
+	print(f"File size: {size_bytes} bytes ({size_kb:.2f} KB)")
 
 	
 
@@ -155,9 +190,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--traj", type=str,default="lissajous")
     parser.add_argument("--out",type=str, default="data/lissajous.csv")
-    parser.add_argument("--w",type=float, default=1.0)
-    parser.add_argument("--d",type=float, default=1.0)
-    
+    parser.add_argument("--w",type=float, default=1.0)						# Justera Default här ifall ni vill justera manuellt width
+    parser.add_argument("--d",type=float, default=1.0)						# Justera Default här ifall ni vill justera manuellt depth
+    parser.add_argument("--line_space",type=float, default=0.15)			# Justera Default här ifall ni vill justera manuellt line_spacing rectilinear
+    parser.add_argument("--acc",type=float, default=0.2)
     args = parser.parse_args()
     
     
@@ -168,7 +204,7 @@ def main():
 		"y": 0.0,
 		"total_time": 90.0,
 		"steps": 100,
-		"max_acc": 0.2,
+		"max_acc": args.acc,
 		"points_per_segment": 20,
 
 		# Nedanstående främst för trig-algoritmer som Lissajous
@@ -179,14 +215,18 @@ def main():
   
 		# Nedanstående tillhör främst spiral search
 		"r_min": 0.1,
-		"turns": 2,					# Hur många gånger den passerar en axel
-		"safety": 1.5				# För att inte få för hög acc
+		"safety": 1.5,				# För att inte få för hög acc
+  
+		# Nedanståend tillhör rectilinear
+		"line_spacing": args.line_space
 	}
     
     if args.traj == "spiral":
         traj_fct = spiral_search
     elif args.traj == "lissajous":
         traj_fct = lissajous_curve
+    elif args.traj == "rectilinear":
+        traj_fct = rectilinear_search
     else:
         raise ValueError(f"Unknow trajectory type: {args.traj}")
     

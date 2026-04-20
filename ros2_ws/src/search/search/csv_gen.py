@@ -21,8 +21,14 @@ def acc_limiter(t, params, max_acc):
 def spiral_time_from_acc(params):
     a = params["width"] / 2
     b = params["depth"] / 2
-
-    turns = params["turns"]
+    	
+    spacing = params.get("line_spacing", 0.1)
+    
+    r_min = params["r_min"]	
+    r_max = math.sqrt(a**2 + b**2)
+    
+    turns = max(1, int((r_max * (1 - r_min)) / spacing))
+    
     max_acc = params["max_acc"]
 
     # Den effektiva radien / RMS ska vara bättre enligt Google
@@ -209,7 +215,6 @@ def main():
   
 		# Nedanstående tillhör främst spiral search
 		"r_min": 0.1,
-		"turns": 2,					# Hur många gånger den passerar en axel
 		"safety": 1.5,				# För att inte få för hög acc
   
 		# Nedanståend tillhör rectilinear

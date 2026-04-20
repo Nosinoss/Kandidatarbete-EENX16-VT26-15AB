@@ -52,7 +52,8 @@ def spiral_search(t,params):
     b = B/2
     
     r_min = params["r_min"]							# Hur långt från centrum är tillräckligt bra, dvs slipper skarpa svängar i slutet. 
-    r_scale = 1 - (1 - r_min) * s					# Bestämmer skal enligt hur snabbt vi rör oss mot centrum
+    r_scale = r_min + (1 - r_min) * s				# Bestämmer skal enligt hur snabbt vi rör oss mot centrum eller från.
+    #r_scale = 1 - (1 - r_min) * s					# Detta börjar utifrån och rör sig inåt
 
     theta = 2 * math.pi * params["turns"] * s		# Bestämmer hur snabbt vi roterar
 
@@ -154,13 +155,15 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--traj", type=str,default="lissajous")
     parser.add_argument("--out",type=str, default="data/lissajous.csv")
+    parser.add_argument("--w",type=float, default=1.0)
+    parser.add_argument("--d",type=float, default=1.0)
     
     args = parser.parse_args()
     
     
     params = {
-		"width": 1.0,
-		"depth": 1.0,
+		"width": args.w,
+		"depth": args.d,
 		"z": 1.0,
 		"y": 0.0,
 		"total_time": 90.0,

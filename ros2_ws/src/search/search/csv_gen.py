@@ -3,6 +3,7 @@ import csv
 import math
 import shutil
 import numpy as np
+import argparse
 
 def acc_limiter(t, params, max_acc):
 	A = params["width"]
@@ -51,7 +52,8 @@ def spiral_search(t,params):
     b = B/2
     
     r_min = params["r_min"]							# Hur långt från centrum är tillräckligt bra, dvs slipper skarpa svängar i slutet. 
-    r_scale = 1 - (1 - r_min) * s					# Bestämmer skal enligt hur snabbt vi rör oss mot centrum
+    r_scale = r_min + (1 - r_min) * s				# Bestämmer skal enligt hur snabbt vi rör oss mot centrum eller från.
+    #r_scale = 1 - (1 - r_min) * s					# Detta börjar utifrån och rör sig inåt
 
     theta = 2 * math.pi * params["turns"] * s		# Bestämmer hur snabbt vi roterar
 
@@ -89,7 +91,7 @@ def lissajous_curve(t, params):
 
 	return x, y, z, yaw
 
-def generate_csv(filename, src, dst, traj_fct, params):
+def generate_csv(filename, traj_fct, params):
     
     
 	total_time = params["total_time"]
@@ -147,16 +149,21 @@ def generate_csv(filename, src, dst, traj_fct, params):
 		for row in rows:
 			writer.writerow(row)
 
-	shutil.move(src, dst)
+	
 
 def main():
-	source = 'lissajous.csv'
-
-	destination = 'data/lissajous.csv'
-	
-	params = {
-		"width": 1.0,
-		"depth": 1.0,
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--traj", type=str,default="lissajous")
+    parser.add_argument("--out",type=str, default="data/lissajous.csv")
+    parser.add_argument("--w",type=float, default=1.0)
+    parser.add_argument("--d",type=float, default=1.0)
+    
+    args = parser.parse_args()
+    
+    
+    params = {
+		"width": args.w,
+		"depth": args.d,
 		"z": 1.0,
 		"y": 0.0,
 		"total_time": 90.0,
@@ -166,7 +173,7 @@ def main():
 
 		# Nedanstående främst för trig-algoritmer som Lissajous
 		"freq_x": 3.0,
-		"freq_y": 5.0,
+		"freq_y": 1.0,
 		"delta": math.pi/2,
 		"points_per_segment": 20,
   
@@ -175,8 +182,18 @@ def main():
 		"turns": 2,					# Hur många gånger den passerar en axel
 		"safety": 1.5				# För att inte få för hög acc
 	}
-
-	generate_csv("lissajous.csv", source, destination, spiral_search, params)
+    
+    if args.traj == "spiral":
+        traj_fct = spiral_search
+    elif args.traj == "lissajous":
+        traj_fct = lissajous_curve
+    else:
+        raise ValueError(f"Unknow trajectory type: {args.traj}")
+    
+    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    
+    generate_csv(args.out, traj_fct, params)
+    
 
 if __name__ == "__main__":
 	main()

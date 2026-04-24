@@ -18,20 +18,19 @@ TIMESCALE = 10.0
 
 
 def main():
+    swarm = Crazyswarm()
+    timeHelper = swarm.timeHelper
+
     rc_info = getNode()
     executor = rclpy.executors.MultiThreadedExecutor()
     executor.add_node(rc_info)
     executor_thread = Thread(name="rc_infoD", target=executor.spin, daemon=True)
     executor_thread.start()
 
-    swarm = Crazyswarm()
-    timeHelper = swarm.timeHelper
     drones = [
         Drone(drone_id=i, drone=cf, swarm=swarm, timehelper=timeHelper, rc_node=rc_info)
         for i, cf in enumerate(swarm.allcfs.crazyflies)
     ]
-
-    # Rc_car info node starting
 
     try:
         for drone in drones:
@@ -46,22 +45,26 @@ def main():
 
         while True:
             for drone in drones:
-                if drone.rc_node.rc_is_visible:
+                print(drone.drone.get_status())
+                curr_time = timeHelper.time()
+
+                if drone.rc_node.is_visible:
                     drone.follow_rc()
 
                 elif drone.was_following:
                     drone.reset_after_following()
 
-                elif drone.traj_active and timeHelper.time() > drone.traj_end_time:
+                elif drone.traj_active and curr_time > drone.traj_end_time:
                     drone.reset_after_full_traj()
                 else:
-                    drone.start_traj()
+                    drone.start_traj(curr_time=curr_time)
 
     except KeyboardInterrupt:
         print(
             "\n--------------------------Landing all drones--------------------------"
         )
         for drone in drones:
+            drone.drone.notifySetpointsStop()
             print(f"Landing: {drone}")
             drone.land()
         print(

@@ -55,32 +55,29 @@ class Drone:
             f"Uploading traj to {self.drone} with id {self.drone_id}, duration: {traj.duration * self.TIMESCALE}"
         )
 
-    def ok_to_start_traj(self) -> bool:
-        if self.ok_to_start_traj_time_stamp < self.timeHelper.time():
+    def ok_to_start_traj(self, curr_time: float) -> bool:
+        if self.ok_to_start_traj_time_stamp < curr_time:
             return True
         else:
-            self.logger.info(
-                f"{self.drone} : {self.drone_id} : Not ok to start traj, wait {self.ok_to_start_traj_time_stamp - self.timeHelper.time()}"
-            )
             return False
 
-    def start_traj(self) -> None:
-        if self.ok_to_start_traj():
+    def start_traj(self, curr_time: float) -> None:
+        if self.ok_to_start_traj(curr_time=curr_time):
             self.drone.startTrajectory(
                 trajectoryId=0, timescale=self.TIMESCALE, reverse=False, relative=True
             )
-            self.ok_to_start_traj_time_stamp = (
+            duration = (
                 self.timeHelper.time() + self.trajectory.duration * self.TIMESCALE
             )
-            self.traj_end_time = (
-                self.timeHelper.time() + self.trajectory.duration * self.TIMESCALE
-            )
+
+            self.ok_to_start_traj_time_stamp = duration
+            self.traj_end_time = duration
             self.traj_active = True
 
     def follow_rc(self) -> None:
         self.was_following = True
         self.traj_active = False
-        x, y, _ = self.rc_node.rc_pos
+        x, y, _ = self.rc_node.rc_car_pos
         self.drone.cmdPosition([x, y, self.start_pos[2]], yaw=0)
 
     def reset_after_following(self) -> None:

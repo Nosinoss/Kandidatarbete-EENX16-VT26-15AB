@@ -1,4 +1,3 @@
-import enum
 import sys
 from pathlib import Path
 
@@ -10,6 +9,7 @@ from uav_trajectory import Trajectory
 import rclpy
 from threading import Thread
 from search.vision_node import getNode
+from search.drone import Drone
 
 # Standard crazyflie imports
 from crazyflie_py import Crazyswarm, crazyflie
@@ -18,92 +18,44 @@ TIMESCALE = 10.0
 
 
 def main():
-    swarm = Crazyswarm()
-    timeHelper = swarm.timeHelper
-    drones: list[crazyflie.Crazyflie] = swarm.allcfs.crazyflies
-
-    traj = Trajectory()
-    traj.loadcsv(Path(__file__).parent / "data/lissajous.csv")
-
-    # Rc_car info node starting
     rc_info = getNode()
     executor = rclpy.executors.MultiThreadedExecutor()
     executor.add_node(rc_info)
     executor_thread = Thread(name="rc_infoD", target=executor.spin, daemon=True)
     executor_thread.start()
 
-    start_pos = []
-    drone_timestamps = [0.0] * len(drones)
-    restart_traj = [False] * len(drones)
-    was_following = [False] * len(drones)
+    swarm = Crazyswarm()
+    timeHelper = swarm.timeHelper
+    drones = [
+        Drone(drone_id=i, drone=cf, swarm=swarm, timehelper=timeHelper, rc_node=rc_info)
+        for i, cf in enumerate(swarm.allcfs.crazyflies)
+    ]
 
-    for drone in drones:
-        x, y, _ = drone.get_position()
-        start_pos.append([x, y, 1.0])
+    # Rc_car info node starting
 
     try:
         for drone in drones:
-            drone.uploadTrajectory(trajectoryId=0, pieceOffset=0, trajectory=traj)
-        swarm.allcfs.get_logger().info(
-            f"Trajectory duration: {traj.duration * TIMESCALE}"
-        )
+            drone.upload_trajectory("data/lissajous.csv")
+
         print("Waiting to be unleashed")
         swarm.input.waitUntilButtonPressed()
-        timeHelper.sleep(2.5)
+        timeHelper.sleep(1.0)
 
         for drone in drones:
-            drone.takeoff(targetHeight=1.0, duration=2.5)
-
-        timeHelper.sleep(3.0)
-        # Start initial trajectories
-        for drone_id, drone in enumerate(drones):
-            drone.startTrajectory(
-                trajectoryId=0,
-                timescale=TIMESCALE,
-                reverse=False,
-                relative=True,
-            )
-            drone_timestamps[drone_id] = traj.duration * TIMESCALE + timeHelper.time()
+            drone.takeoff(takeoff_height=1.0)
 
         while True:
-            for drone_id, drone in enumerate(drones):
-                if rc_info.is_visible:
-                    print("Visible logic", timeHelper.time())
-                    x, y, _ = rc_info.rc_car_pos
-                    drone.cmdPosition([x, y, 1.0], yaw=0)
-                    drone_timestamps[drone_id] = timeHelper.time()
-                    was_following[drone_id] = True
+            for drone in drones:
+                if drone.rc_node.rc_is_visible:
+                    drone.follow_rc()
 
-                elif was_following[drone_id]:
-                    print(
-                        "was following logic, resetting notifySetpointsStop",
-                        timeHelper.time(),
-                    )
-                    drone.notifySetpointsStop()
-                    was_following[drone_id] = False
-                    drone_timestamps[drone_id] = timeHelper.time() + 0.1
+                elif drone.was_following:
+                    drone.reset_after_following()
 
-                elif (
-                    restart_traj[drone_id]
-                    and drone_timestamps[drone_id] < timeHelper.time()
-                ):
-                    print("Restating traj", timeHelper.time())
-                    drone.startTrajectory(
-                        trajectoryId=0,
-                        timescale=TIMESCALE,
-                        reverse=False,
-                        relative=True,
-                    )
-                    restart_traj[drone_id] = False
-                    drone_timestamps[drone_id] = (
-                        traj.duration * TIMESCALE + timeHelper.time()
-                    )
-
-                elif drone_timestamps[drone_id] < timeHelper.time():
-                    print("goTo has been sent", timeHelper.time())
-                    drone.goTo(goal=start_pos[drone_id], duration=5.0, yaw=0)
-                    drone_timestamps[drone_id] = timeHelper.time() + 5.0
-                    restart_traj[drone_id] = True
+                elif drone.traj_active and timeHelper.time() > drone.traj_end_time:
+                    drone.reset_after_full_traj()
+                else:
+                    drone.start_traj()
 
     except KeyboardInterrupt:
         print(
@@ -111,7 +63,7 @@ def main():
         )
         for drone in drones:
             print(f"Landing: {drone}")
-            drone.land(targetHeight=0.04, duration=4)
+            drone.land()
         print(
             "\n---------------------All drones should be landing---------------------"
         )

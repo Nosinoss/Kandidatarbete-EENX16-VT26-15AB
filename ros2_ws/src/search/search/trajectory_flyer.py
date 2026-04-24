@@ -51,6 +51,12 @@ def main():
                 if drone.rc_node.is_visible:
                     drone.follow_rc()
 
+                elif (
+                    drone.was_following
+                    and drone.rc_car_last_known_pos_timestamp + 2.0 > curr_time
+                ):
+                    drone.hover_last_known_pos()
+
                 elif drone.was_following:
                     drone.reset_after_following()
 

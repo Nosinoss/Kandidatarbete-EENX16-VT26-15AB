@@ -28,6 +28,9 @@ class Drone:
 
         # Following logic
         self.rc_node = rc_node
+        self.rc_car_last_known_pos = [0.0, 0.0, 0.0]
+        self.rc_car_last_known_pos_timestamp = 0.0
+
         self.was_following = False
         self.ok_to_start_traj_time_stamp = timehelper.time()
         self.traj_not_interuppted = True
@@ -78,6 +81,8 @@ class Drone:
         self.was_following = True
         self.traj_active = False
         x, y, _ = self.rc_node.rc_car_pos
+        self.rc_car_last_known_pos = [x, y, self.start_pos[2]]
+        self.rc_car_last_known_pos_timestamp = self.timeHelper.time()
         self.drone.cmdPosition([x, y, self.start_pos[2]], yaw=0)
 
     def reset_after_following(self) -> None:
@@ -104,3 +109,6 @@ class Drone:
         self.ok_to_start_traj_time_stamp = (
             self.timeHelper.time() + 2.0 * time_factor + 0.25
         )
+
+    def hover_last_known_pos(self) -> None:
+        self.drone.cmdPosition(self.rc_car_last_known_pos, yaw=0)

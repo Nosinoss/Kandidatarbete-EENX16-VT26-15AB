@@ -176,7 +176,7 @@ def main():
 		"safety": 1.5				# För att inte få för hög acc
 	}
 
-	generate_csv("lissajous.csv", source, destination, spiral_search, params)
+	generate_csv("lissajous.csv", source, destination, lissajous_curve, params)
 
 if __name__ == "__main__":
 	main()

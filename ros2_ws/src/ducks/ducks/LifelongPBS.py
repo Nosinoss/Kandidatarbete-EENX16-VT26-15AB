@@ -19,8 +19,12 @@ try:
     try: #Om kör med drönare eller inte.
         from search_msgs.msg import IntruderInfo
         Drones = True
+        topic_type = IntruderInfo
+        topic_name = 'rc_car_pos'
     except:
         Drones = False
+        topic_type = String
+        topic_name = 'mocap_intruder'
 
     import json
     import math
@@ -37,8 +41,8 @@ try:
                 10
             )
             self.subscriber_intruder = self.create_subscription(
-                String, #drones namn 
-                'rc_car_pos', #rs_car_pos typ
+                topic_type, #drones namn 
+                topic_name, #rs_car_ps typ
                 self.intruder_callback,
                 10
             )
@@ -2018,6 +2022,39 @@ class Simulation:
         return start_node_id, current_position_cord
 
 
+    def setup_intruder_closest_node_Drones(self): 
+        value = 0
+        start_node_id = None
+        while value == 0:
+            self.executor.spin_once(timeout_sec=0.1) #{x:...,y:...}
+            intruder_data_drone = self.node.intruder_pos
+            if (intruder_data_drone is not None) and (self.node.intruder_visible == True):
+                x = intruder_data_drone[0]
+                y = intruder_data_drone[1]
+                if x is not None and y is not None:
+                    x = x#/1000
+                    y = y#/1000
+                    
+                    current_position_cord = (x,y)
+
+                    #om vi fott position, se vilken nod som är närmast och retunera närmaste nods id.
+                    node_cordinates = self.graph.get_all_nodes_coords() 
+
+                    distan_best = float('inf')
+                    node_id_best = float('inf')
+                    for node_id, distin_node in node_cordinates.items():
+                        distan = ((distin_node[0] - x)**2 + (distin_node[1] - y)**2)**0.5
+                        if distan < distan_best:
+                            distan_best = distan
+                            node_id_best = node_id
+
+                    if node_id_best != float('inf'):
+                        start_node_id = node_id_best
+                        value +=1
+
+        return start_node_id, current_position_cord
+
+
     def setup_pursuit(self, agvs):
         # skapa inkräktaren ------------------------------
         if Reality is not True:
@@ -2032,7 +2069,11 @@ class Simulation:
             self.animators["intruder"].append(IntruderAnimator(self.ax, start_coord, 10))
         else:
             # se vilke nod den är närmast.
-            start_node_id,current_position_cord = self.setup_intruder_closest_node()
+            if self.Drones == True:
+                start_node_id,current_position_cord = self.setup_intruder_closest_node_Drones()
+            else:
+                start_node_id,current_position_cord = self.setup_intruder_closest_node()
+            
             self.intruder_objs = [intruder(start_node_id, self.graph)]
             self.intruder_objs[0].current_position = current_position_cord
         return
@@ -2350,17 +2391,17 @@ class Simulation:
 
         if self.Reality:
             self.executor.spin_once(timeout_sec=0.1) #(x,y)
-            self.intruder_data = self.node.intruder_pos
+            intruder_data_drone = self.node.intruder_pos
 
-            if self.node.intruder_visible == True: 
-                self.node.get_logger().info("Vissible är true häääääär")
-                x = self.intruder_data[0]
-                y = self.intruder_data[1]
+            if self.node.intruder_visible == True:
+                self.node.get_logger().info("Vissible är true häääääär") 
+                x = intruder_data_drone[0]
+                y = intruder_data_drone[1]
                 self.node.get_logger().info(f"kordinaterna vi fått: x: {x}  y: {y}")
-
                 if x is not None and y is not None:
                     x = x#/1000
                     y = y#/1000
+
                     
                     intruder.current_position = (x,y)
 
@@ -2396,8 +2437,8 @@ class Simulation:
 
         if self.Reality is True:
             self.executor.spin_once(timeout_sec=0.1) #(x,y)
-            self.intruder_data = self.node.intruder_visible  
-            if self.intruder_data == True:
+            #self.intruder_data = self.node.intruder_visible  
+            if self.node.intruder_visible == True:
                     intruder_found = True
         return intruder_found
                     
@@ -2546,7 +2587,7 @@ def main():
         x_max_nodes=9,  # Multiple of 3
         y_max_nodes=5,
         total_agv=1,
-        agv_names = {0:4},
+        agv_names = {0:3},
         total_frames=5000,
         interval_time=1,
         Reality=Reality,

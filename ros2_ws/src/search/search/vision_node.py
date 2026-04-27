@@ -69,6 +69,7 @@ class VisionNodeIRL(Node):
 
     def send_message(self, visible, intruder_pose):
         msg = IntruderInfo()
+        msg.header.stamp = self.get_clock().now().to_msg()
         msg.visible = visible
         msg.intruder_pose = intruder_pose
         self.publisher_.publish(msg)
@@ -132,6 +133,7 @@ class VisionNodeSIM(Node):
 
     def send_message(self, visible, intruder_pose):
         msg = IntruderInfo()
+        msg.header.stamp = self.get_clock().now().to_msg()
         msg.visible = visible
         msg.intruder_pose = intruder_pose
         self.publisher_.publish(msg)

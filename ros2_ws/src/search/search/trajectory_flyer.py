@@ -1,10 +1,3 @@
-import sys
-from pathlib import Path
-
-# Trajectory loading and manipulation files
-sys.path.append("/ws/src/uav_trajectories/scripts")
-from uav_trajectory import Trajectory
-
 # Needed for Ros2 multithreaded node executor of almas subscriber node, with my added publishing
 import rclpy
 from threading import Thread
@@ -28,7 +21,14 @@ def main():
     executor_thread.start()
 
     drones = [
-        Drone(drone_id=i, drone=cf, swarm=swarm, timehelper=timeHelper, rc_node=rc_info)
+        Drone(
+            drone_id=i,
+            drone=cf,
+            swarm=swarm,
+            timehelper=timeHelper,
+            rc_node=rc_info,
+            TIMESCALE=4.0,
+        )
         for i, cf in enumerate(swarm.allcfs.crazyflies)
     ]
 
@@ -41,7 +41,7 @@ def main():
         timeHelper.sleep(1.0)
 
         for drone in drones:
-            drone.takeoff(takeoff_height=1.0)
+            drone.takeoff(takeoff_height=0.6)
 
         while True:
             for drone in drones:
@@ -69,6 +69,11 @@ def main():
         print(
             "\n--------------------------Landing all drones--------------------------"
         )
+        time = timeHelper.time()
+        while time + 0.2 > timeHelper.time():
+            for drone in drones:
+                drone.drone.cmdPosition(drone.drone.get_position(), yaw=0)
+
         for drone in drones:
             drone.drone.notifySetpointsStop()
             print(f"Landing: {drone}")

@@ -235,7 +235,7 @@ class GraphBuilder:
         #     print(f"node_{idx} accessible {node.accessible}")
 
     def create_nodes(self) -> None:
-        centrering_x = self.x_max_nodes/2 -0.5
+        centrering_x = self.x_max_nodes/2 -0.5 + 0.5
         centrering_y = self.y_max_nodes/2 -0.5
         for x in range(self.x_max_nodes):
             for y in range(self.y_max_nodes):
@@ -2394,10 +2394,10 @@ class Simulation:
             intruder_data_drone = self.node.intruder_pos
 
             if self.node.intruder_visible == True:
-                self.node.get_logger().info("Vissible är true häääääär") 
+                #self.node.get_logger().info("Vissible är true häääääär") 
                 x = intruder_data_drone[0]
                 y = intruder_data_drone[1]
-                self.node.get_logger().info(f"kordinaterna vi fått: x: {x}  y: {y}")
+                #self.node.get_logger().info(f"kordinaterna vi fått: x: {x}  y: {y}")
                 if x is not None and y is not None:
                     x = x#/1000
                     y = y#/1000
@@ -2410,9 +2410,10 @@ class Simulation:
                     for adj in possible_next: 
                         next_cord = self.graph.get_node_coord(adj)
                         distan = ((x - next_cord[0])**2 + (y - next_cord[1])**2)**0.5
-                        if distan < 0.1: #updatera intruder current_nod om den är nära en granne.
+                        if distan < 0.2: #updatera intruder current_nod om den är nära en granne.
                             intruder.past_node = intr_curr_node # osäker om detta behövs. Kanske kan ta bort i intruder def.
                             intruder.current_node = adj
+                            self.node.get_logger().info(f"Vi är på nästa nod: {next_cord}")
 
                     #uppdatera den kontinueligt.
                         #ska nog göra en destansbaserad i stället för startnod och kolla grannar den är nära. 
@@ -2584,7 +2585,7 @@ class Simulation:
 
 def main():
     sim = Simulation(
-        x_max_nodes=9,  # Multiple of 3
+        x_max_nodes=6,  # Multiple of 3
         y_max_nodes=5,
         total_agv=1,
         agv_names = {0:3},

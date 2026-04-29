@@ -1,6 +1,6 @@
 import sys
 from pathlib import Path
-from numpy import sqrt
+from numpy import sqrt, array
 
 
 sys.path.append("/ws/src/uav_trajectories/scripts")
@@ -39,15 +39,25 @@ class Drone:
         self.traj_active = False
         self.traj_end_time = 0.0
 
+    def goTo(self, goal) -> float:
+        x, y, z = self.drone.get_position()
+        g_x, g_y, g_z = self.start_pos
+        time_factor = sqrt((x - g_x) ** 2 + (y - g_y) ** 2 + (z - g_z) ** 2)
+        self.drone.goTo(goal=goal, yaw=0, duration=4.0 * time_factor, relative=False)
+        self.ok_to_start_traj_time_stamp = (
+            self.timeHelper.time() + 4.0 * time_factor + 0.25
+        )
+        return 4.0 * time_factor
+
     def takeoff(self, takeoff_height: float = 1.0) -> None:
         x, y, _ = self.drone.get_position()
         self.start_pos = [x, y, takeoff_height]
-        self.drone.takeoff(targetHeight=takeoff_height, duration=2.5 * takeoff_height)
-        self.ok_to_start_traj_time_stamp = self.timeHelper.time() + 2.5 * takeoff_height
+        self.drone.takeoff(targetHeight=takeoff_height, duration=4.0 * takeoff_height)
+        self.ok_to_start_traj_time_stamp = self.timeHelper.time() + 4.0 * takeoff_height
 
     def land(self) -> None:
         current_height = self.drone.get_position()[2]
-        self.drone.land(targetHeight=0.04, duration=2.5 * current_height)
+        self.drone.land(targetHeight=0.04, duration=4.0 * current_height)
 
     def upload_trajectory(self, traj_file_path: str) -> None:
         traj = Trajectory()
@@ -92,10 +102,10 @@ class Drone:
         time_factor = sqrt((x - g_x) ** 2 + (y - g_y) ** 2 + (z - g_z) ** 2)
         self.drone.notifySetpointsStop()
         self.drone.goTo(
-            goal=self.start_pos, yaw=0, duration=2.5 * time_factor, relative=False
+            goal=self.start_pos, yaw=0, duration=4.0 * time_factor, relative=False
         )
         self.ok_to_start_traj_time_stamp = (
-            self.timeHelper.time() + 2.0 * time_factor + 0.25
+            self.timeHelper.time() + 4.0 * time_factor + 0.25
         )
 
     def reset_after_full_traj(self) -> None:
@@ -104,10 +114,10 @@ class Drone:
         g_x, g_y, g_z = self.start_pos
         time_factor = sqrt((x - g_x) ** 2 + (y - g_y) ** 2 + (z - g_z) ** 2)
         self.drone.goTo(
-            goal=self.start_pos, yaw=0, duration=2.5 * time_factor, relative=False
+            goal=self.start_pos, yaw=0, duration=4.0 * time_factor, relative=False
         )
         self.ok_to_start_traj_time_stamp = (
-            self.timeHelper.time() + 2.0 * time_factor + 0.25
+            self.timeHelper.time() + 4.0 * time_factor + 0.25
         )
 
     def hover_last_known_pos(self) -> None:

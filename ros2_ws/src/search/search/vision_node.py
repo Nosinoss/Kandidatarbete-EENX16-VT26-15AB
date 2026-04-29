@@ -3,7 +3,9 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 import numpy as np
 
-from motion_capture_tracking_interfaces.msg import NamedPoseArray  # Needed for position data IRL
+from motion_capture_tracking_interfaces.msg import (
+    NamedPoseArray,
+)  # Needed for position data IRL
 from tf2_msgs.msg import TFMessage  # Needed for position data SIM
 
 from search_msgs.msg import IntruderInfo
@@ -29,7 +31,7 @@ class VisionNodeIRL(Node):
         )
         self.rc_car_pos = (0.0, 0.0, 0.0)
         self.is_visible = False
-        self.finder = None
+        self.finder = "None"
 
     def listener_callback(self, msg):
         r = 0.25  # radius for the vision of the drones, TBD
@@ -41,7 +43,7 @@ class VisionNodeIRL(Node):
             elif p.name.startswith("cf"):
                 drone_poses[p.name] = p.pose.position
 
-        if rc_pos == None:
+        if rc_pos is None:
             self.send_message(False, Pose())
             self.is_visible = False
             return
@@ -61,11 +63,10 @@ class VisionNodeIRL(Node):
             self.is_visible = True
             self.finder = foundBy[0]
             self.send_message(True, rc_pos)
-            
+
         else:
             self.is_visible = False
             self.send_message(False, Pose())
-
 
     def send_message(self, visible, intruder_pose):
         msg = IntruderInfo()
@@ -129,7 +130,6 @@ class VisionNodeSIM(Node):
         else:  # empty list means the rc car is currently not seen by any drone
             self.is_visible = False
             self.send_message(False, Pose())
-
 
     def send_message(self, visible, intruder_pose):
         msg = IntruderInfo()

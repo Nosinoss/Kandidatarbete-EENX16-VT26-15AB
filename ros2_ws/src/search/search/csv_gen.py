@@ -196,40 +196,42 @@ def generate_csv(filename, traj_fct, params):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--traj", type=str, default="lissajous")
-    parser.add_argument("--out", type=str, default="data/lissajous.csv")
-    parser.add_argument(
-        "--w", type=float, default=1.0
-    )  # Justera Default här ifall ni vill justera manuellt width
-    parser.add_argument(
-        "--d", type=float, default=1.0
-    )  # Justera Default här ifall ni vill justera manuellt depth
-    parser.add_argument(
-        "--line_space", type=float, default=0.15
-    )  # Justera Default här ifall ni vill justera manuellt line_spacing rectilinear
-    parser.add_argument("--acc", type=float, default=0.2)
+    parser.add_argument("--traj", type=str,default="lissajous")
+    parser.add_argument("--out",type=str, default="data/lissajous.csv")
+    parser.add_argument("--w",type=float, default=1.0)						# Justera Default här ifall ni vill justera manuellt width
+    parser.add_argument("--d",type=float, default=1.0)						# Justera Default här ifall ni vill justera manuellt depth
+    parser.add_argument("--line_space",type=float, default=0.15)			# Justera Default här ifall ni vill justera manuellt line_spacing rectilinear
+    parser.add_argument("--acc",type=float, default=0.2)
+    parser.add_argument("--time",type=float, default=90)
     args = parser.parse_args()
-
+    
+    
     params = {
-        "width": args.w,
-        "depth": args.d,
-        "z": 0.0,
-        "y": 0.0,
-        "total_time": 8,
-        "steps": 25,
-        "max_acc": args.acc,
-        "points_per_segment": 10,
-        # Nedanstående främst för trig-algoritmer som Lissajous
-        "freq_x": 3.0,
-        "freq_y": 1.0,
-        "delta": math.pi / 2,
-        # Nedanstående tillhör främst spiral search
-        "r_min": 0.1,
-        "safety": 1.5,  # För att inte få för hög acc
-        # Nedanståend tillhör rectilinear
-        "line_spacing": args.line_space,
-    }
+		"width": args.w,
+		"depth": args.d,
+		"z": 1.0,
+		"y": 0.0,
+		"total_time": args.time,
+		"steps": 100,
+		"max_acc": args.acc,
+		"points_per_segment": 20,
 
+		# Nedanstående främst för trig-algoritmer som Lissajous
+		"freq_x": 3,
+		"freq_y": 1,
+		"delta": math.pi/2,
+		"points_per_segment": 20,
+  
+		# Nedanstående tillhör främst spiral search
+		"r_min": 0.1,
+		"safety": 1.5,				# För att inte få för hög acc
+  
+		# Nedanståend tillhör rectilinear
+		"line_spacing": args.line_space
+	}
+    
+    params["total_time"] = 2*np.pi* (params["freq_y"]/np.gcd(params["freq_x"],params["freq_y"]))
+    
     if args.traj == "spiral":
         traj_fct = spiral_search
     elif args.traj == "lissajous":

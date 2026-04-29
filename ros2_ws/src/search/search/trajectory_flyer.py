@@ -1,3 +1,6 @@
+import subprocess
+
+
 # Needed for Ros2 multithreaded node executor of almas subscriber node, with my added publishing
 import rclpy
 from threading import Thread
@@ -6,8 +9,6 @@ from search.drone import Drone
 
 # Standard crazyflie imports
 from crazyflie_py import Crazyswarm, crazyflie
-
-TIMESCALE = 10.0
 
 
 def main():
@@ -32,7 +33,6 @@ def main():
         )
         for i, cf in enumerate(swarm.allcfs.crazyflies)
     ]
-
     for drone in drones:
         print(f"Uploading to: {drone.drone.prefix}")
         drone.upload_trajectory("data/lissajous.csv")
@@ -66,13 +66,7 @@ def main():
                     drone.start_traj(curr_time=curr_time)
 
     except KeyboardInterrupt:
-        swarm = Crazyswarm()
-        timeHelper = swarm.timeHelper
-
-        swarm = [drone for drone in swarm.allcfs.crazyflies]
-
-        for drone in swarm:
-            drone.land(targetHeight=0.04, duration=2.5)
+        subprocess.Popen(["ros2", "run", "search", "abort"])
     finally:
         executor.shutdown()
         executor_thread.join()

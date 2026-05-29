@@ -1,4 +1,4 @@
-"""Takeoff-hover-land for one CF. Useful to validate hardware config."""
+"""Takeoff-hover-land for n amout of CF. Useful to validate hardware config."""
 
 from crazyflie_py import Crazyswarm
 
@@ -13,6 +13,7 @@ def main():
 
     swarm = [drone for drone in swarm.allcfs.crazyflies]
     print(f"Number of drones according to config is {len(swarm)}")
+
     for drone in swarm:
         drone.takeoff(targetHeight=1.0, duration=TAKEOFF_DURATION)
 

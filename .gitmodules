@@ -1,5 +1,5 @@
 [submodule "crazyswarm2"]
-	path = crazyswarm2
+  path = crazyswarm2
 	url = https://github.com/IMRCLab/crazyswarm2.git
   ignore = all
 [submodule "ros2_ws/src/motion_capture_tracking"]

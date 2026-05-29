@@ -3,8 +3,8 @@
 <package format="3">
   <name>ducks</name>
   <version>1.0.0</version>
-  <description>Duck ros code for bachelors thesis work at Chalmers Gothenburg EENX16-15B</description>
-  <maintainer email="elsaed@chalmers.se">Elsa Edofson</maintainer>
+  <description>Duck ros code for bachelors thesis work at Chalmers Gothenburg EENX16-15A</description>
+  <maintainer email="elsaed@chalmers.se">Elsa Edofsson</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

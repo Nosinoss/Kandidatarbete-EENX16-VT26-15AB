@@ -8,7 +8,7 @@ import numpy as np
 class data_merge(Node):
 
     def __init__(self):
-        super().__init__('pubsub')
+        super().__init__('data_merge')
         self.mocap_data = None
         self.duck_data = None
         self.publisher_ = self.create_publisher(String, 'navigation', 10)

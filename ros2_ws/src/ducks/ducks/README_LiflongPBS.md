@@ -68,6 +68,7 @@ Programmet initsiation till avslutas
 
 
 # Hur programmet initieras
+Programmet körs som ett vanligt program i python. För att köra olika konfigurationer av programmet ändras värdena i funktionen main().
 
 # Hur filen samarbetar med andra filer
 LiflongPBS fungerar med de andra filerna genom att använda ROS 2. Där Information fås från mocap_publisher.py filen där LiflongPBS subscribar på en topik som heter duck_poses

@@ -30,13 +30,14 @@ try:
     import math
     import numpy as np
 
-    class MyNode(Node):
+    class next_nodes_pubsub(Node):
         def __init__(self):
             super().__init__('my_node')
             self.publisher = self.create_publisher(String, 'nextpos', 10)
+            
             self.subscriber = self.create_subscription(
                 String,
-                'mocap',
+                'duck_poses',
                 self.mocap_callback,
                 10
             )
@@ -1886,7 +1887,7 @@ class Simulation:
         self.Drones = Drones
         if self.Reality == True:
             rclpy.init()
-            self.node = MyNode()
+            self.node = next_nodes_pubsub()
 
             self.executor = rclpy.executors.SingleThreadedExecutor()
             self.executor.add_node(self.node)

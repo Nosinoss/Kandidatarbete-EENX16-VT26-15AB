@@ -9,10 +9,10 @@ import time
 
 
 
-class PubSub_test(Node):
+class intruder_poses(Node):
 
     def __init__(self):
-        super().__init__('pubsub_test')
+        super().__init__('intruder_poses')
         self.mocap_data = None
         self.publisher_ = self.create_publisher(String, 'mocap_intruder', 10)
         timer_period = 0.2  # seconds
@@ -21,14 +21,14 @@ class PubSub_test(Node):
     
         self.subscription = self.create_subscription(
             String,
-            'mocap', 
+            'duck_poses', 
             self.listener_callback,
             10)
         self.subscription  # prevent unused variable warning
 
 
     def timer_callback(self):
-        coord = self.algoritm()
+        coord = self.pose_extraction()
         
         msg = String()
         msg.data = str(coord)
@@ -41,7 +41,7 @@ class PubSub_test(Node):
 
 
 
-    def algoritm(self):
+    def pose_extraction(self):
         duck_dict = {'x': None, 'y': None}
         if self.i > 150:
             if self.mocap_data is not None:
@@ -49,7 +49,7 @@ class PubSub_test(Node):
                 bodies = self.mocap_data['bodies']
 
                 for name, index in body_index.items():
-                    if bodies[index] is not None and name == 'rc':
+                    if bodies[index] is not None and name == 'rc': #extracts the rc car pos
                         position, rotation = bodies[index]
                         rotation = rotation[0]
                         z_sign = 1 if rotation[3] < 0 else -1
@@ -58,26 +58,14 @@ class PubSub_test(Node):
                         duck_dict['x'] = position[0]
                         duck_dict['y'] = position[1]
 
-                        """if name =='duck3':                
-                    duck_dict.append("{},{},{},{},{},{},{},{}nd".format(name, np.round(position[0]/1000,4), np.round(position[1]/1000,4), rot, self.next_pos[name][0], self.next_pos[name][1], self.next_pos[name][0], self.next_pos[name][1]))
-                        elif name =='duck4':
-                    duck_dict.append("{},{},{},{},{},{},{},{}nd".format(name, np.round(position[0]/1000,4), np.round(position[1]/1000,4), rot, self.next_pos[name][0], self.next_pos[name][1], self.next_pos[name][0], self.next_pos[name][1]))"""
         
         return json.dumps(duck_dict)
     
 
 def main(args=None):
     rclpy.init(args=args)
-    node = PubSub_test()
+    node = intruder_poses()
     rclpy.spin(node)
     rclpy.shutdown()
 
 
-
-
-
-
-
-    {'duck3': {'next': (x1,y1), 'nextnext': (x2,y2)}, 'duck4': {'next': (x1,y1), 'nextnext': (x2,y2)}}
-
-    {'duck3': (x1, y1, x2, y2)}

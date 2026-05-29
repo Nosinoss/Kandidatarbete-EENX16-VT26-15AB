@@ -1,4 +1,4 @@
-# Subscriber node to mocap (from ROS documentation)
+#subscriber node that broadcasts pose and next two nodes to all AMRs
 
 import rclpy
 from rclpy.node import Node
@@ -7,7 +7,7 @@ import socket
 
 PORT = 8765
 
-class MinimalSubscriber(Node):
+class udp_broadcast(Node):
 
     def __init__(self):
         super().__init__('udp_broadcast')
@@ -16,7 +16,7 @@ class MinimalSubscriber(Node):
         
         self.subscription = self.create_subscription(
             String,
-            'planning', #DETTA TOPIC ÄR UNIKT FÖR PUBLISHERN I mocap
+            'navigation',
             self.listener_callback,
             10)
         self.subscription  # prevent unused variable warning
@@ -33,19 +33,15 @@ class MinimalSubscriber(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    minimal_subscriber = MinimalSubscriber()
+    node = udp_broadcast()
     try:
-        rclpy.spin(minimal_subscriber)
+        rclpy.spin(node)
     except KeyboardInterrupt:
         pass
     finally:
-        minimal_subscriber.destroy_node()
+        node.destroy_node()
         rclpy.shutdown()
 
-    # Destroy the node explicitly
-    # (optional - otherwise it will be done automatically
-    # when the garbage collector destroys the node object)
-    
 
 
 if __name__ == '__main__':

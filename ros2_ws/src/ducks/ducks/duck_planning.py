@@ -5,23 +5,21 @@ import json
 import math
 import numpy as np
   
-class PubSub1(Node):
+class data_merge(Node):
 
     def __init__(self):
         super().__init__('pubsub')
         self.mocap_data = None
         self.duck_data = None
-        self.publisher_ = self.create_publisher(String, 'planning', 10)
+        self.publisher_ = self.create_publisher(String, 'navigation', 10)
         timer_period = 0.2  # seconds
         self.timer = self.create_timer(timer_period, self.timer_callback)
 
         self.next_pos = {}
-        #self.next_pos['duck3'] = (1,1)
-        #self.next_pos['duck4'] = (2,2)
         
         self.subscription = self.create_subscription(
             String,
-            'mocap', 
+            'duck_poses', 
             self.listener_callback,
             10)
         self.subscription  # prevent unused variable warning
@@ -39,9 +37,6 @@ class PubSub1(Node):
         msg = String()
         msg.data = str(coord)
         self.publisher_.publish(msg)
-        #time.sleep(0.5)
-        #self.get_logger().info('Publishing: "%s"' % msg.data)
-        #self.i += 1
     
     def listener_callback(self, msg):
         self.mocap_data = json.loads(msg.data)
@@ -54,13 +49,10 @@ class PubSub1(Node):
         if self.mocap_data is not None:
             body_index = self.mocap_data['names']
             bodies = self.mocap_data['bodies']
-            
-            ################test#################
 
-            #self.next_pos['rc'] = (1,1)
 
             for name, index in body_index.items():
-                if bodies[index] is not None and name[0:2] == 'du':
+                if bodies[index] is not None and name[0:2] == 'du': #extracts all objects from motion capture named duckx
                     position, rotation = bodies[index]
                     rotation = rotation[0]
                     z_sign = 1 if rotation[3] < 0 else -1
@@ -69,20 +61,11 @@ class PubSub1(Node):
                     if name in self.next_pos:
                         duck_list.append("{},{},{},{},{},{},{},{}nd".format(name, np.round(position[0]/1000,4), np.round(position[1]/1000,4), rot, self.next_pos[name][0], self.next_pos[name][1], self.next_pos[name][2], self.next_pos[name][3]))
                     
-                    """if name =='duck3':                
-                        duck_list.append("{},{},{},{},{},{},{},{}nd".format(name, np.round(position[0]/1000,4), np.round(position[1]/1000,4), rot, self.next_pos[name][0], self.next_pos[name][1], self.next_pos[name][0], self.next_pos[name][1]))
-                    elif name =='duck4':
-                        duck_list.append("{},{},{},{},{},{},{},{}nd".format(name, np.round(position[0]/1000,4), np.round(position[1]/1000,4), rot, self.next_pos[name][0], self.next_pos[name][1], self.next_pos[name][0], self.next_pos[name][1]))"""
-       
         return ','.join(duck_list)
-
-
-    def get_new_pos(self, duck_id,new_pos=(2,2)):
-        self.next_pos={duck_id:new_pos}
 
         
 def main(args=None):
     rclpy.init(args=args)
-    node = PubSub1()
+    node = data_merge()
     rclpy.spin(node)
     rclpy.shutdown()

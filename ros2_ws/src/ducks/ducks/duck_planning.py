@@ -32,7 +32,7 @@ class data_merge(Node):
         )
         
     def timer_callback(self):
-        coord = self.algoritm()
+        coord = self.merge()
         
         msg = String()
         msg.data = str(coord)
@@ -44,7 +44,7 @@ class data_merge(Node):
     def next_pos_listener(self, msg):
         self.next_pos = json.loads(msg.data)
         
-    def algoritm(self):
+    def merge(self):
         duck_list = []
         if self.mocap_data is not None:
             body_index = self.mocap_data['names']

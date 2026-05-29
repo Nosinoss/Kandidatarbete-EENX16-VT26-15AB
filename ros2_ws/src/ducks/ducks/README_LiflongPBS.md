@@ -1,4 +1,4 @@
-# Projektbeskrivning
+# Projektbeskrivning(kort)
 
 # Struktur
 
@@ -6,9 +6,10 @@
 
 # Hur filen samarbetar med andra filer
 
-# Parametrar och inställningar
+# Parametrar
 
 # Begränsningar
 
 # Saker att notera
+
 

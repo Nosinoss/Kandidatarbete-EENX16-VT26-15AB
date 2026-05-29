@@ -1743,7 +1743,7 @@ class IntruderTrapManager:
         movment_this_iteration = []
         relationship_neighbors = [] #[agv_obj2]
 
-        for agv_id, agv_obj in agvs.items(): # obs! kan hända att man skickar agv till samma nod, förhopninsvis löser resole det.
+        for agv_id, agv_obj in agvs.items(): # obs! kan hända att man skickar agv till samma nod, resole löser det.
             best_movment = None
             Not_inportant = 0
             agv_adj = self.graph.adj[agv_obj.current_node] 
@@ -1785,7 +1785,7 @@ class IntruderTrapManager:
                 moving_agv = move[0]
                 start = moving_agv.current_node
                 goal = move[1]
-                new_path = self.path_finder.aStar(start, goal) #kanske överflödigt, men häller säkert(testa om kan ta bort när det fungerar)
+                new_path = self.path_finder.aStar(start, goal) #kanske överflödigt, men häller säkert
 
                 moving_agv.path = new_path
                 pbs_info.append([moving_agv.id,new_path])
@@ -2083,16 +2083,16 @@ class Simulation:
     # Update loop (kärnan)
     # ---------------------------------------------------------
     def update(self, frame):
-        if not self.pursuit:
+        if not self.pursuit: # Se om inspärrning av inkräcktare ska initsieras. 
             if not Reality:
-                self._start_digital_pursuit(frame)
+                self._start_digital_pursuit(frame) 
             else:
                 self._start_reality_pursuit()
            
         if not self.pursuit:
-            self.update_transport(frame)
+            self.update_transport(frame) # Simulerat lagerarbete
         elif self.pursuit:
-            self.update_pursuit(frame)
+            self.update_pursuit(frame) # inspärrninga av inkräcktare
 
     def _start_digital_pursuit(self, frame):
         if frame > 6 * self.steps - 1:# startar pursuit ungifär 30 + iterationer in. 
@@ -2132,7 +2132,7 @@ class Simulation:
             intruder = self.intruder_objs[0]
             if not self.captured:
                 captured,pbs_info = self.intruder_trap_manager.intruder_catsh(intruder)
-                #Om intruder captured stanna alla agv
+                #Om intruder captuerd stanna alla agv
                 if captured == True:
                     self.captured = True
                     for agv_id, agv_obj in agvs.items():
@@ -2217,7 +2217,7 @@ class Simulation:
                 frame=frame, 
                 artists=artists
             )
-        #print(self.graph.get_all_nodes_coords()) #---------------------------ta bort nog----
+        #print(self.graph.get_all_nodes_coords()) 
         # TODO: Uppdaterar på position istället för frame (Funkar typ inte än)
         # for agv_id, agv_obj in self.agvs.items():
         #     if self._should_update_missions_pos(agv_obj=agv_obj):
@@ -2381,12 +2381,10 @@ class Simulation:
                         next_cord = self.graph.get_node_coord(adj)
                         distan = ((x - next_cord[0])**2 + (y - next_cord[1])**2)**0.5
                         if distan < 0.1: #updatera intruder current_nod om den är nära en granne.
-                            intruder.past_node = intr_curr_node # osäker om detta behövs. Kanske kan ta bort i intruder def.
+                            intruder.past_node = intr_curr_node 
                             intruder.current_node = adj
 
-                    #uppdatera den kontinueligt.
-                        #ska nog göra en destansbaserad i stället för startnod och kolla grannar den är nära. 
-                        #Tror grannar nog är bäst ändå då det minskar tiden/Ordo O().
+            
     def _update_next_intruder_Drones(self):
         intruder = self.intruder_objs[0]
 
@@ -2412,13 +2410,10 @@ class Simulation:
                         next_cord = self.graph.get_node_coord(adj)
                         distan = ((x - next_cord[0])**2 + (y - next_cord[1])**2)**0.5
                         if distan < 0.2: #updatera intruder current_nod om den är nära en granne.
-                            intruder.past_node = intr_curr_node # osäker om detta behövs. Kanske kan ta bort i intruder def.
+                            intruder.past_node = intr_curr_node 
                             intruder.current_node = adj
                             self.node.get_logger().info(f"Vi är på nästa nod: {next_cord}")
 
-                    #uppdatera den kontinueligt.
-                        #ska nog göra en destansbaserad i stället för startnod och kolla grannar den är nära. 
-                        #Tror grannar nog är bäst ändå då det minskar tiden/Ordo O().
 
 
     def _update_check_pursuit(self): 

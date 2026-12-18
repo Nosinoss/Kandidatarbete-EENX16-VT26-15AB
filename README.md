@@ -180,4 +180,4 @@ qualisys_debugging.txt
 
 ## Support
 
-If additional questions arise, feel free to contact any member of the project group. Contact information should be available in previous communications from Knut, otherwise mail <ninussbhome@gmail.com>.
+If additional questions arise, feel free to contact any member of the project group. Contact information should be available in previous communications from Knut Åkesson or mail <ninuss@chalmers.se>.
